@@ -5,6 +5,43 @@
 #include "muselib/colors.h"
 #include "muselib/geostatistics/utils.h"
 
+// //////////////////////////////////////////
+// Upper bound of the range search
+// //////////////////////////////////////////
+
+static double g_fit_max_range = -1.0; // <= 0: the last lag of the experimental variogram
+
+void set_fit_max_range (const double &r)
+{
+    g_fit_max_range = r;
+}
+
+double fit_max_range (const exp_variog &ev)
+{
+    const double last_lag = ev.h.at(ev.h.size()-1);
+    return (g_fit_max_range > 0.0) ? g_fit_max_range : last_lag;
+}
+
+double fit_range_step (const exp_variog &ev, const double &range_precision)
+{
+    return ev.h.at(ev.h.size()-1) / range_precision;
+}
+
+bool warn_range_at_bound (const exp_variog &ev, const variogram &v, const double &range_precision, const std::string &label)
+{
+    if(ev.h.empty())
+        return false;
+
+    const double bound = fit_max_range(ev);
+    if(v.range < bound - fit_range_step(ev, range_precision))
+        return false;
+
+    std::cout << KYEL << "WARNING: " << label << ": fitted range " << v.range << " is at the upper bound of the search ("
+              << bound << ", last lag " << ev.h.at(ev.h.size()-1) << "). The range is a lower bound, not an estimate: "
+              << "the variogram does not reach the sill within the lags. Use --maxrange to extend the search." << RST << std::endl;
+    return true;
+}
+
 
 
 // //////////////////////////////////////////
@@ -218,7 +255,7 @@ variogram fit_variogram (const exp_variog &ev, const double &range_precision, co
             double c0 = nugget;
             double c = 1.0 - c0;
 
-            double max_range = ev.h.at(ev.h.size()-1);
+            double max_range = fit_max_range(ev);
             double min_range = ev.h.at(0);
 
             double best_mse_range = DBL_MAX;
@@ -229,7 +266,7 @@ variogram fit_variogram (const exp_variog &ev, const double &range_precision, co
             vector<double> out (ev.gamma.size(), 1.0);
 
             //ciclo sui range
-            for(double r = min_range; r<=max_range; r = r + max_range/range_precision)
+            for(double r = min_range; r<=max_range; r = r + fit_range_step(ev, range_precision))
             {
                 for(size_t i=0; i<ev.h.size(); i++)
                     out.at(i) = get_gamma (ev.h.at(i), r, c0, c, model_types.at(m));
@@ -347,7 +384,7 @@ variogram fit_variogram (const exp_variog &ev, const double &range_precision, co
         double c0 = nugget;
         double c = 1.0 - c0;
 
-        double max_range = ev.h.at(ev.h.size()-1);
+        double max_range = fit_max_range(ev);
         double min_range = ev.h.at(0);
 
         double best_mse_range = DBL_MAX;
@@ -358,7 +395,7 @@ variogram fit_variogram (const exp_variog &ev, const double &range_precision, co
         vector<double> out (ev.gamma.size(), 1.0);
 
         //ciclo sui range
-        for(double r = min_range; r<=max_range; r = r + max_range/range_precision)
+        for(double r = min_range; r<=max_range; r = r + fit_range_step(ev, range_precision))
         {
             for(size_t i=0; i<ev.h.size(); i++)
                 out.at(i) = get_gamma (ev.h.at(i), r, c0, c, model_type);
@@ -443,7 +480,7 @@ variogram fit_variogram_1par (const exp_variog &ev, const double &range_precisio
         double c0 = nugget;
         double c = 1.0 - c0;
 
-        double max_range = ev.h.at(ev.h.size()-1);
+        double max_range = fit_max_range(ev);
         double min_range = ev.h.at(0);
 
         double best_mse_range = DBL_MAX;
@@ -454,7 +491,7 @@ variogram fit_variogram_1par (const exp_variog &ev, const double &range_precisio
         vector<double> out (ev.gamma.size(), 1.0);
 
         //ciclo sui range
-        for(double r = min_range; r<=max_range; r = r + max_range/range_precision)
+        for(double r = min_range; r<=max_range; r = r + fit_range_step(ev, range_precision))
         {
             for(size_t i=0; i<ev.h.size(); i++)
                 out.at(i) = get_gamma (ev.h.at(i), r, c0, c, model_types.at(m));
@@ -548,7 +585,7 @@ variogram fit_variogram (const exp_variog &ev, const double &range_precision, va
     double c0 = nugget;
     double c = 1.0 - c0;
 
-    double max_range = ev.h.at(ev.h.size()-1);
+    double max_range = fit_max_range(ev);
     double min_range = ev.h.at(0);
 
     double best_mse_range = DBL_MAX;
@@ -559,7 +596,7 @@ variogram fit_variogram (const exp_variog &ev, const double &range_precision, va
     vector<double> out (ev.gamma.size(), 1.0);
 
     //ciclo sui range
-    for(double r = min_range; r<=max_range; r = r + max_range/range_precision)
+    for(double r = min_range; r<=max_range; r = r + fit_range_step(ev, range_precision))
     {
         for(size_t i=0; i<ev.h.size(); i++)
             out.at(i) = get_gamma (ev.h.at(i), r, c0, c, model_type);
@@ -634,7 +671,7 @@ MUSE::VarioError fit_variogram_mse (const exp_variog &ev, const double &range_pr
         double c0 = nugget;
         double c = 1.0-c0;
 
-        double max_range = ev.h.at(ev.h.size()-1);
+        double max_range = fit_max_range(ev);
         double min_range = ev.h.at(0);
 
         double best_mse_range = DBL_MAX;
@@ -645,7 +682,7 @@ MUSE::VarioError fit_variogram_mse (const exp_variog &ev, const double &range_pr
         vector<double> out (ev.gamma.size(), 1.0);
 
         //ciclo sui range
-        for(double r = min_range; r<=max_range; r = r + max_range/range_precision)
+        for(double r = min_range; r<=max_range; r = r + fit_range_step(ev, range_precision))
         {
             for(size_t i=0; i<ev.h.size(); i++)
                 out.at(i) = get_gamma (ev.h.at(i), r, c0, c, model_type);
@@ -733,7 +770,7 @@ MUSE::VarioError fit_variogram_mse_1par (const exp_variog &ev, const double &ran
     double c0 = nugget;
     double c = 1.0 - c0;
 
-    double max_range = ev.h.at(ev.h.size()-1);
+    double max_range = fit_max_range(ev);
     double min_range = ev.h.at(0);
 
     double best_mse_range = DBL_MAX;
@@ -744,7 +781,7 @@ MUSE::VarioError fit_variogram_mse_1par (const exp_variog &ev, const double &ran
     vector<double> out (ev.gamma.size(), 1.0);
 
     //ciclo sui range
-    for(double r = min_range; r<=max_range; r = r + max_range/range_precision)
+    for(double r = min_range; r<=max_range; r = r + fit_range_step(ev, range_precision))
     {
         for(size_t i=0; i<ev.h.size(); i++)
             out.at(i) = get_gamma (ev.h.at(i), r, c0, c, model_type);

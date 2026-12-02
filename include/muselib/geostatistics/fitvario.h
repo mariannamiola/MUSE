@@ -294,6 +294,21 @@ vector<variogram>           fit_dir_variogram (const std::vector<exp_variog> &de
 
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
+/// @brief upper bound of the range searched by the variogram fitting. The experimental lags stop at the
+/// coverage dc (half of the maximum pair distance, or --maxdist), but the range of the model can be longer:
+/// by default the bound is the last lag (previous behaviour); set_fit_max_range(r) with r > 0 sets it to r.
+/// The search step does not change (last lag / range precision), so the default results are unchanged.
+void   set_fit_max_range                        (const double &r);
+double fit_max_range                            (const exp_variog &ev);
+double fit_range_step                           (const exp_variog &ev, const double &range_precision);
+
+/// @brief print a warning when the fitted range is at the upper bound of the search (fit_max_range): the
+/// range is then a lower bound, not an estimate (e.g. the variogram does not reach the sill within the lags).
+/// Returns true when the bound is reached.
+bool   warn_range_at_bound                      (const exp_variog &ev, const variogram &v, const double &range_precision, const std::string &label);
+
+//::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
 /// @brief weighted mean squared error of a fitted variogram model against an experimental
 /// variogram, with the same point-validity rule and weights used inside the fitting loops.
 /// Normalized by the sum of the weights, so that the score is comparable across

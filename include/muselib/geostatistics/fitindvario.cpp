@@ -45,7 +45,7 @@ variogram fit_ind_variogram (const exp_variog &ev, const double &range_step, con
             double c0 = nugget;
             double c = variance-c0;
 
-            double max_range = ev.h.at(ev.h.size()-1);
+            double max_range = fit_max_range(ev);
             double min_range = ev.h.at(0);
 
             double best_mse_range = DBL_MAX;
@@ -56,7 +56,7 @@ variogram fit_ind_variogram (const exp_variog &ev, const double &range_step, con
             vector<double> out (ev.gamma.size(), variance);
 
             //ciclo sui range
-            for(double r = min_range; r<=max_range; r = r + max_range/range_step)
+            for(double r = min_range; r<=max_range; r = r + fit_range_step(ev, range_step))
             {
                 for(size_t i=0; i<ev.h.size(); i++)
                     out.at(i) = get_gamma (ev.h.at(i), r, c0, c, model_types.at(m));
@@ -147,7 +147,7 @@ variogram fit_ind_variogram_1par (const exp_variog &ev, const double &range_step
         double c0 = nugget;
         double c = variance-c0;
 
-        double max_range = ev.h.at(ev.h.size()-1);
+        double max_range = fit_max_range(ev);
         double min_range = ev.h.at(0);
 
         double best_mse_range = DBL_MAX;
@@ -157,7 +157,7 @@ variogram fit_ind_variogram_1par (const exp_variog &ev, const double &range_step
         vector<double> out (ev.gamma.size(), variance);
 
         //ciclo sui range
-        for(double r = min_range; r<=max_range; r = r + max_range/range_step)
+        for(double r = min_range; r<=max_range; r = r + fit_range_step(ev, range_step))
         {
             for(size_t i=0; i<ev.h.size(); i++)
                 out.at(i) = get_gamma (ev.h.at(i), r, c0, c, model_types.at(m));
@@ -232,7 +232,7 @@ variogram fit_ind_variogram_1par (const exp_variog &ev, const double &range_step
         double c0 = nugget;
         double c = variance-c0;
 
-        double max_range = ev.h.at(ev.h.size()-1);
+        double max_range = fit_max_range(ev);
         double min_range = ev.h.at(0);
 
         double best_mse_range = DBL_MAX;
@@ -243,7 +243,7 @@ variogram fit_ind_variogram_1par (const exp_variog &ev, const double &range_step
         vector<double> out (ev.gamma.size(), variance);
 
         //ciclo sui range
-        for(double r = min_range; r<=max_range; r = r + max_range/range_step)
+        for(double r = min_range; r<=max_range; r = r + fit_range_step(ev, range_step))
         {
             for(size_t i=0; i<ev.h.size(); i++)
                 out.at(i) = get_gamma (ev.h.at(i), r, c0, c, model_type);
@@ -308,7 +308,7 @@ variogram fit_ind_variogram_2par (const exp_variog &ev, const double &range_step
     double c0 = nugget;
     double c = variance-c0;
 
-    double max_range = ev.h.at(ev.h.size()-1);
+    double max_range = fit_max_range(ev);
     double min_range = ev.h.at(0);
 
     double best_mse_range = DBL_MAX;
@@ -319,7 +319,7 @@ variogram fit_ind_variogram_2par (const exp_variog &ev, const double &range_step
     vector<double> out (ev.gamma.size(), variance);
 
     //ciclo sui range
-    for(double r = min_range; r<=max_range; r = r + max_range/range_step)
+    for(double r = min_range; r<=max_range; r = r + fit_range_step(ev, range_step))
     {
         for(size_t i=0; i<ev.h.size(); i++)
             out.at(i) = get_gamma (ev.h.at(i), r, c0, c, model_type);
@@ -394,7 +394,7 @@ MUSE::VarioError fit_ind_variogram_1par_mse (const exp_variog &ev, const double 
         double c0 = nugget;
         double c = variance-c0;
 
-        double max_range = ev.h.at(ev.h.size()-1);
+        double max_range = fit_max_range(ev);
         double min_range = ev.h.at(0);
 
         double best_mse_range = DBL_MAX;
@@ -405,7 +405,7 @@ MUSE::VarioError fit_ind_variogram_1par_mse (const exp_variog &ev, const double 
         vector<double> out (ev.gamma.size(), variance);
 
         //ciclo sui range
-        for(double r = min_range; r<=max_range; r = r + max_range/range_step)
+        for(double r = min_range; r<=max_range; r = r + fit_range_step(ev, range_step))
         {
             for(size_t i=0; i<ev.h.size(); i++)
                 out.at(i) = get_gamma (ev.h.at(i), r, c0, c, model_type);
@@ -490,7 +490,7 @@ MUSE::VarioError fit_ind_variogram_2par_mse (const exp_variog &ev, const double 
     double c0 = nugget;
     double c = variance-c0;
 
-    double max_range = ev.h.at(ev.h.size()-1);
+    double max_range = fit_max_range(ev);
     double min_range = ev.h.at(0);
 
     double best_mse_range = DBL_MAX;
@@ -501,7 +501,7 @@ MUSE::VarioError fit_ind_variogram_2par_mse (const exp_variog &ev, const double 
     vector<double> out (ev.gamma.size(), variance);
 
     //ciclo sui range
-    for(double r = min_range; r<=max_range; r = r + max_range/range_step)
+    for(double r = min_range; r<=max_range; r = r + fit_range_step(ev, range_step))
     {
         for(size_t i=0; i<ev.h.size(); i++)
             out.at(i) = get_gamma (ev.h.at(i), r, c0, c, model_type);

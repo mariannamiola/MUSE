@@ -1047,10 +1047,14 @@ std::vector<exp_variog> dir3DH_exp_variogram (const vector<double> &values, cons
                         if(vert_dir_degree >= vert_seq-vert_degree_tolerance && vert_dir_degree <= vert_seq+vert_degree_tolerance)
                         {
 
-                            double dretta = point_to_line_distance(0.0, 0.0, theta_rad, md_x, md_y);
+                            //Bandwidth orizzontale: distanza (nel piano XY) della coppia dalla retta di scansione check_dir
+                            //(azimut da Nord -> angolo matematico 90-check_dir), come nel caso 2D.
+                            //Bandwidth verticale: scostamento in Z dalla retta di scansione orizzontale
+                            //(nel frame locale di dirPlane_exp_variogram = distanza dal piano)
+                            double dretta = point_to_line_distance(0.0, 0.0, get_radians(90.0 - check_dir), md_x, md_y);
                             //std::cout << "distanza punto retta = " << dretta << std::endl;
 
-                            if(dretta <= hor_bandwidth)
+                            if(dretta <= hor_bandwidth && std::fabs(md_z) <= vert_bandwidth)
                             {
                                 //std::cout << "la distanza punto-retta è minore/uguale della bandwidth (definita in input)" << std::endl;
                                 if(md > max_dist)
@@ -1174,10 +1178,14 @@ std::vector<exp_variog> dir3DH_exp_variogram (const vector<double> &values, cons
                         if(vert_dir_degree >= vert_seq-vert_degree_tolerance && vert_dir_degree <= vert_seq+vert_degree_tolerance)
                         {
 
-                            double dretta = point_to_line_distance(0.0, 0.0, theta_rad, md_x, md_y);
+                            //Bandwidth orizzontale: distanza (nel piano XY) della coppia dalla retta di scansione check_dir
+                            //(azimut da Nord -> angolo matematico 90-check_dir), come nel caso 2D.
+                            //Bandwidth verticale: scostamento in Z dalla retta di scansione orizzontale
+                            //(nel frame locale di dirPlane_exp_variogram = distanza dal piano)
+                            double dretta = point_to_line_distance(0.0, 0.0, get_radians(90.0 - check_dir), md_x, md_y);
                             //cout<<"Computed distance: "<< md << " Indici: row/col " << row << "/" << col << std::endl;
 
-                            if(dretta <= hor_bandwidth)
+                            if(dretta <= hor_bandwidth && std::fabs(md_z) <= vert_bandwidth)
                             {
                                 for(size_t j = 0; j < dev[dir].h.size(); j++)
                                 {
@@ -1413,13 +1421,18 @@ std::vector<exp_variog> dir3DV_exp_variogram (const vector<double> &values, cons
                 //std::cout << "Computed direction in 3D space (degree) - HORIZONTAL: " << dir_degree << std::endl;
                 //std::cout << "Computed direction in 3D space (degree) - VERTICAL: " << vert_dir_degree << std::endl;
 
-                if(vert_dir_degree == 180)
-                    vert_dir_degree = 0;
+                //Angolo dalla verticale ripiegato su [0,90]: il variogramma e' simmetrico
+                //(gamma(h) = gamma(-h)), quindi h e -h appartengono alla stessa direzione
+                //qualunque sia l'ordine dei due punti della coppia
+                if(vert_dir_degree > 90.0)
+                    vert_dir_degree = 180.0 - vert_dir_degree;
 
                 //se dir_degree rientra nella fascia che sto considerando (-/+tolerance_degree)
                 if(vert_dir_degree >= seq[dir]-vert_degree_tolerance && vert_dir_degree <= seq[dir]+vert_degree_tolerance)
                 {
-                    double dretta = point_to_line_distance(0.0, 0.0, phi_rad, md_x, md_y);
+                    //Bandwidth: distanza perpendicolare della coppia dalla retta di scansione
+                    //(per la direzione verticale seq=0 e' lo scostamento orizzontale sqrt(dx^2+dy^2))
+                    double dretta = md * std::sin(get_radians(std::fabs(vert_dir_degree - seq[dir])));
                     //std::cout << "distanza punto retta = " << dretta << std::endl;
 
                     if(dretta <= vert_bandwidth)
@@ -1432,6 +1445,14 @@ std::vector<exp_variog> dir3DV_exp_variogram (const vector<double> &values, cons
                     }
                 }
             }
+        }
+
+        //Nessuna coppia trovata per questa direzione (es. bandwidth/tolleranza troppo strette):
+        //lascio vuoto il variogramma e proseguo, come in dir3DH_exp_variogram
+        if(max_dist == -DBL_MAX)
+        {
+            std::cout << FYEL("WARNING: No pairs found for this direction. Experimental variogram is left empty.") << std::endl;
+            continue;
         }
 
         if(limit_dist != -DBL_MAX) //se è diverso dal default (!= -DBL_MAX)
@@ -1528,14 +1549,19 @@ std::vector<exp_variog> dir3DV_exp_variogram (const vector<double> &values, cons
                 //std::cout << "Computed direction in 3D space (degree) - HORIZONTAL: " << dir_degree << std::endl;
                 //std::cout << "Computed direction in 3D space (degree) - VERTICAL: " << vert_dir_degree << std::endl;
 
-                if(vert_dir_degree == 180)
-                    vert_dir_degree = 0;
+                //Angolo dalla verticale ripiegato su [0,90]: il variogramma e' simmetrico
+                //(gamma(h) = gamma(-h)), quindi h e -h appartengono alla stessa direzione
+                //qualunque sia l'ordine dei due punti della coppia
+                if(vert_dir_degree > 90.0)
+                    vert_dir_degree = 180.0 - vert_dir_degree;
 
                 //se dir_degree rientra nella fascia che sto considerando (-/+tolerance_degree)
                 if(vert_dir_degree >= seq[dir]-vert_degree_tolerance && vert_dir_degree <= seq[dir]+vert_degree_tolerance)
                 {
 
-                    double dretta = point_to_line_distance(0.0, 0.0, phi_rad, md_x, md_y);
+                    //Bandwidth: distanza perpendicolare della coppia dalla retta di scansione
+                    //(per la direzione verticale seq=0 e' lo scostamento orizzontale sqrt(dx^2+dy^2))
+                    double dretta = md * std::sin(get_radians(std::fabs(vert_dir_degree - seq[dir])));
                     //cout<<"Computed distance: "<< md << " Indici: row/col " << row << "/" << col << std::endl;
 
                     if(dretta <= vert_bandwidth)
