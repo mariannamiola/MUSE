@@ -441,6 +441,33 @@ int main(int argc, char** argv)
     ValueArg<double> setScaleRadius     ("", "scaleradius", "Set scale factor of search radius", false, 1.0, "double", cmd);
     
     /**
+     * @brief Set the minimum distance between the neighbours used by the indicator kriging of the indicator simulation (--crit SISIM). Among the conditioning data and the previously simulated nodes selected for a node, a neighbour closer than this distance to one already kept is discarded. The filter bounds the size of the kriging systems when the data are dense (e.g. samples every few centimetres along boreholes), but it also discards the information at scales smaller than the distance.
+     * @default 1.0 (value used before the option was introduced)
+     * @format double value (distance, in the units of the coordinates)
+     * @required false (this parameter is optional; it is used only with --crit SISIM)
+     * @note The distance should be smaller than the thickness of the thinnest bodies to be simulated; with a small distance, reduce the number of input samples per octant (--input) to keep the kriging systems small. With boreholes sampled every 3 cm and layers 0.3-1 m thick (examples 06_sec_2D_4000_tri_GT and 08_anti_2D_4000_tri_GT), --neighfilter 0.15 --input 4 gives realizations with longer and thicker bodies, closer to the reference, than the default.
+     * @example --crit SISIM --neighfilter 0.15 --input 4
+     */
+    ValueArg<double> setNeighFilter     ("", "neighfilter", "Set minimum distance between the neighbours used by SISIM (data closer than this to an already selected neighbour are discarded)", false, 1.0, "double", cmd);
+
+    /**
+     * @brief Set the base seed of the random numbers of the indicator simulation (--crit SISIM). The realization n uses the seed (seed + n), so that a run is identified by its seed; different seeds give independent sets of realizations (e.g. to estimate the variability of the results between runs). The seed is recorded in the JSON file of the simulation ("search" block).
+     * @default 12345
+     * @format unsigned integer
+     * @required false (this parameter is optional; it is used only with --crit SISIM)
+     * @example --crit SISIM --nsim 100 --seed 2026
+     */
+    ValueArg<uint> setSeed              ("", "seed", "Set base seed of the indicator simulation (SISIM); realization n uses seed + n", false, 12345, "uint", cmd);
+
+    /**
+     * @brief Save the single realizations of the indicator simulation (--crit SISIM): one file per realization, <compute folder>/<variable>_real_<n>.csv, with one class per mesh element in the order of the nodes (the same order of the <variable>_<class>_pdf.csv files). Without this option only the class probabilities and the most probable class are saved.
+     * @required false (this parameter is optional; it is used only with --crit SISIM)
+     * @note The realizations are needed to validate the spatial structure of the simulation (proportions, size and connectivity of the bodies), which the class probabilities do not describe.
+     * @example --crit SISIM --nsim 100 --realizations
+     */
+    SwitchArg doSaveRealizations        ("", "realizations", "Save the single realizations of the indicator simulation (SISIM), one file per realization", cmd, false);
+    
+    /**
      * @brief Set octant search in simulation algorithm. This flag allows you to enable the octant search method in the simulation algorithm, which can be used to optimize the nearest neighbor search process. When this flag is set, the algorithm will divide the search space into octants (in 3D) or quadrants (in 2D) and perform the search within these subdivisions, which can help to reduce the computational time required for finding neighboring data points during simulations. Enabling octant search can be particularly beneficial when dealing with large datasets or complex variogram models, as it can improve the efficiency of the simulation process while still capturing the spatial variability of the data effectively.
      * @default false (octant search is disabled by default).
      * @format boolean flag
@@ -876,8 +903,12 @@ int main(int argc, char** argv)
 
             metacompute.setInfoData(metavario.getInfoData());
 
-            // Check if the number of samples in the coordinate vectors matches the number of samples in the variable data
-            if(xCoord.size() != n_sample)
+            // Check if the number of samples in the coordinate vectors matches the number of samples in the variable data.
+            // With --sub and a stratigraphic transformation the coordinates are those of the sub-dataset only (samples
+            // inside the domain, written by muse_manipulate): their number is checked against the extraction indices below.
+            if(subDataset.isSet() && strat_transf)
+                std::cout << "=== Stratigraphic coordinates of the sub-dataset: " << xCoord.size() << " of " << n_sample << " samples (samples inside the domain)." << std::endl;
+            else if(xCoord.size() != n_sample)
             {
                 std::cerr << "=== WARNING in loading data. The number of samples in the coordinate vectors does not match the number of samples in the variable data." << std::endl;
                 std::cerr << "=== WARNING: mismatch coordinates (" << xCoord.size() << " vs " << n_sample << ")." << std::endl;
@@ -1087,6 +1118,20 @@ int main(int argc, char** argv)
             infovar.normal_score = metavario.getProcessing().normal_score;
             infovar.declustering = metavario.getProcessing().declustering;
             metacompute.setProcessing(infovar);
+
+            // search and simulation parameters (seed and neighbour filter used only by SISIM)
+            ComputeMeta::Search search;
+            const bool is_sisim = setCRIT.getValue().compare("SISIM") == 0;
+            search.seed = is_sisim ? static_cast<int>(setSeed.getValue()) : -1;
+            search.n_input_data = setInputSamples.getValue();
+            search.n_simulated_data = setSimulatedPoints.getValue();
+            search.octant_search = doOctantSearch.getValue();
+            search.scale_radius = setScaleRadius.getValue();
+            search.neigh_filter = is_sisim ? setNeighFilter.getValue() : -1.0;
+            search.output = setSGSoutput.getValue();
+            if(is_sisim && doSaveRealizations.getValue())
+                search.realizations = data.getName() + "_real_<n>.csv";
+            metacompute.setSearch(search);
 
             switch (data.type)
             {
@@ -1326,12 +1371,15 @@ int main(int argc, char** argv)
                 std::cout << "=== | Number of simulated points: " << setSimulatedPoints.getValue() << std::endl;
                 std::cout << "=== | Set octant search: " << doOctantSearch.getValue() << std::endl;
                 std::cout << "=== | Scale radius: " << setScaleRadius.getValue() << std::endl;
+                std::cout << "=== | Neighbour filter (SISIM): " << setNeighFilter.getValue() << std::endl;
+                std::cout << "=== | Seed (SISIM): " << setSeed.getValue() << std::endl;
                 std::cout << std::endl;
                 
                 ComputeMeta::Simulation sim;
                 sim.geometry = geom_name;
                 sim.sim_criterion = setCRIT.getValue();
                 sim.n_iterations = setNsim.getValue();
+                sim.n_elements = nodes.size();
 
 
                 metacompute.setSimulation(sim);
@@ -1355,15 +1403,22 @@ int main(int argc, char** argv)
                 {
                     std::cout << "=== Running Indicator Simulation ..." << std::endl;
                     std::cout << "=== Number of simulations: " << setNsim.getValue() << std::endl;
+                    // --realizations: one file per realization (<compute folder>/<variable>_real_<n>.csv)
+                    std::string realization_prefix;
+                    if(doSaveRealizations.getValue())
+                    {
+                        realization_prefix = app_folder + "/" + data.getName() + "_real_";
+                        std::cout << "=== Realizations saved in: " << realization_prefix << "<n>.csv" << std::endl;
+                    }
                     if(ext_mesh == ".off" || ext_mesh == ".obj")
                     {
                         std::cout << "=== ... on surface mesh (off / obj formats)" << std::endl;
-                        parallel_sis(nodes, surf_mesh ,input, categ, variograms, setNsim.getValue(), setInputSamples.getValue(), setSimulatedPoints.getValue(), setScaleRadius.getValue());
+                        parallel_sis(nodes, surf_mesh ,input, categ, variograms, setNsim.getValue(), setInputSamples.getValue(), setSimulatedPoints.getValue(), setScaleRadius.getValue(), setSeed.getValue(), realization_prefix, setNeighFilter.getValue());
                     }
                     else if(ext_mesh == ".mesh" || ext_mesh == ".vtk")
                     {
                         std::cout << "=== ... on volume mesh (mesh / vtk formats)" << std::endl;
-                        parallel_sis(nodes, vol_mesh ,input, categ, variograms, setNsim.getValue(), setInputSamples.getValue(), setSimulatedPoints.getValue(), setScaleRadius.getValue());
+                        parallel_sis(nodes, vol_mesh ,input, categ, variograms, setNsim.getValue(), setInputSamples.getValue(), setSimulatedPoints.getValue(), setScaleRadius.getValue(), setSeed.getValue(), realization_prefix, setNeighFilter.getValue());
 
                     }
 
@@ -1371,7 +1426,7 @@ int main(int argc, char** argv)
                     if(!filesystem::exists(app_folder))
                         filesystem::create_directory(app_folder);
 
-                    //metacompute.write(indicator_json + ".json"); //AGGIORNARE INFORMAZIONI IN JSON!! (TO DO)
+                    metacompute.write(indicator_json + ".json");
                     std::cout << FGRN("=== Indicator Simulation ... COMPLETED.") << std::endl;
                 }
                 else
@@ -3365,6 +3420,20 @@ int main(int argc, char** argv)
             infovar.normal_score = metavario.getProcessing().normal_score;
             infovar.declustering = metavario.getProcessing().declustering;
             metacompute.setProcessing(infovar);
+
+            // search and simulation parameters (seed and neighbour filter used only by SISIM)
+            ComputeMeta::Search search;
+            const bool is_sisim = setCRIT.getValue().compare("SISIM") == 0;
+            search.seed = is_sisim ? static_cast<int>(setSeed.getValue()) : -1;
+            search.n_input_data = setInputSamples.getValue();
+            search.n_simulated_data = setSimulatedPoints.getValue();
+            search.octant_search = doOctantSearch.getValue();
+            search.scale_radius = setScaleRadius.getValue();
+            search.neigh_filter = is_sisim ? setNeighFilter.getValue() : -1.0;
+            search.output = setSGSoutput.getValue();
+            if(is_sisim && doSaveRealizations.getValue())
+                search.realizations = data.getName() + "_real_<n>.csv";
+            metacompute.setSearch(search);
 
             switch (data.type)
             {

@@ -173,6 +173,7 @@ int main(int argc, char** argv)
     std::cout << "=== OS: " << detect_os() << "\n";
     std::cout << "=== Arch: " << detect_arch() << "\n";
     std::cout << "=== Compiler: " << compiler_info() << "\n";
+    std::cout << "=== MUSE commit: " << MUSE_GIT_COMMIT << ", GeoStatsLib commit: " << GEOSTATSLIB_GIT_COMMIT << "\n";
     std::cout << std::endl;
 
 
@@ -270,11 +271,8 @@ int main(int argc, char** argv)
         //Project.write(out_dir + "/"+ Project.name + ".json");
         //std::cout << "\033[0;32mCreation of Project JSON into " << out_dir << " ... COMPLETED.\033[0m" << std::endl;
 
-        MUSE::ProjectMeta::Env project_env;
-        project_env.created = std::string(__DATE__) + " " + std::string(__TIME__);
-        project_env.arch = detect_arch();
-        project_env.os = detect_os();
-        project_env.compiler = compiler_info();
+        // creation date of the project, versions of MUSE/GeoStatsLib and build settings (environment.h)
+        MUSE::ProjectMeta::Env project_env = MUSE::Environment::current();
 
         MUSE::ProjectMeta project_json;
         project_json.setProject(Project);

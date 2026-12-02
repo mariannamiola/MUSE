@@ -349,26 +349,28 @@ int main(int argc, char** argv)
     ValueArg<std::string> loadDirs          ("", "dirs", "Set discrete directions (in degree) for directional variogram computation", false, "dir0,dir1", "string", cmd);
 
     /**
-     * @brief Set bandwidth for directional variogram computation. This option allows you to specify the bandwidth for directional variogram computation when using the --dir DIR option. The bandwidth defines the spatial range within which point pairs will be included in the computation of the directional variogram, allowing for a more flexible analysis of spatial continuity in specific directions.
-     * @param bandw Flag to set bandwidth for directional variogram computation
-     * @default DBL_MAX
-     * @format double value (spatial range in the same units as the data coordinates)
-     * @note Used with --dir DIR for directional variogram computation to specify the bandwidth for including point pairs in the directional variogram analysis. 
-     * The bandwidth is typically provided in the same units as the spatial coordinates of the data (e.g., meters) and defines the maximum distance between point pairs that will be included in the computation of the directional variogram.
-     * A smaller bandwidth can help to focus the analysis on more local spatial continuity, while a larger bandwidth can provide a broader overview of spatial continuity in the specified directions.
-     * @example --dir DIR --bandw 100
+     * @brief Set bandwidth for directional variogram computation. The bandwidth is the maximum perpendicular distance of a pair separation vector from the scan direction line: beyond the bandwidth the angular tolerance cone stops widening and becomes a band of constant width, so that pairs far from the scan direction at long lags are excluded.
+     * @default DBL_MAX (no bandwidth: only the angular tolerance is applied)
+     * @format double value (length, same unit as the coordinates)
+     * @note Used with --dir DIR. The meaning of the bandwidth depends on --dim:
+     * - 2D: distance (in the XY plane) from the scan direction line.
+     * - 3Dxy: horizontal distance (in the XY plane) from the horizontal scan direction line.
+     * - 3Dz: horizontal offset of the pair from the vertical scan line, i.e. sqrt(dx^2+dy^2) (it keeps pairs on the same borehole).
+     * - 3D (--planes): in-plane distance from the scan direction line, in the local frame of each analysis plane.
+     * The off-axis limit in the vertical / off-plane direction is set by --vertical-bandwidth.
+     * @example --dir DIR --dim 3Dxy --bandwidth 100
      */
     ValueArg<double> setBandwidth           ("", "bandwidth", "Set bandwidth for directional variogram computation", false, DBL_MAX, "double", cmd);
     
     /**
-     * @brief Set vertical bandwidth for directional variogram computation. This option allows you to specify the vertical bandwidth for directional variogram computation when using the --dir DIR option, particularly for 3D directional variogram analysis. The vertical bandwidth defines the spatial range in the vertical direction within which point pairs will be included in the computation of the directional variogram, allowing for a more comprehensive analysis of spatial continuity in three-dimensional space.
-     * @param vertbandw Flag to set vertical bandwidth for directional variogram computation
-     * @default DBL_MAX
-     * @format double value (vertical spatial range in the same units as the data coordinates)
-     * @note Default value is DBL_MAX. Used with --dir DIR for directional variogram computation to specify the vertical bandwidth for including point pairs in the directional variogram analysis.
-     * The vertical bandwidth is typically provided in the same units as the spatial coordinates of the data (e.g., meters) and defines the maximum vertical distance between point pairs that will be included in the computation of the directional variogram.
-     * A smaller vertical bandwidth can help to focus the analysis on more local spatial continuity in the vertical direction, while a larger vertical bandwidth can provide a broader overview of spatial continuity in the vertical dimension, especially when analyzing stratigraphic or depth-related data.
-     * @example --dir DIR --vertbandw 50
+     * @brief Set vertical bandwidth for 3D directional variogram computation. The vertical bandwidth is the maximum vertical offset |dz| of a pair separation vector from the horizontal scan direction line: it keeps the pairs within a slab of constant thickness around the scan direction (e.g. within the same layer), while the vertical angular tolerance (--zdegtol) alone would admit larger |dz| at longer lags.
+     * @default DBL_MAX (no vertical bandwidth: only the vertical angular tolerance is applied)
+     * @format double value (length, same unit as the coordinates)
+     * @note Used with --dir DIR and --dim 3Dxy or 3D. The meaning of the vertical bandwidth depends on --dim:
+     * - 3Dxy: maximum |dz| of the pairs.
+     * - 3D (--planes): maximum off-plane distance of the pairs, in the local frame of each analysis plane.
+     * - 2D, 3Dz: not used (for 3Dz the lateral offset is limited by --bandwidth).
+     * @example --dir DIR --dim 3Dxy --vertical-bandwidth 5
      */
     ValueArg<double> setVertBandwidth       ("", "vertical-bandwidth", "Set vertical bandwidth for directional variogram computation", false, DBL_MAX, "double", cmd);
 
@@ -507,12 +509,20 @@ int main(int argc, char** argv)
     ValueArg<double> setNuggetStep          ("", "nugstep", "Set nugget step for computing variogram model", false, 100.0, "double", cmd);
 
     /**
-     * @brief Set maximum points distance to flexibly manage the variogram coverage (dc). When compute experimental variogram, a maximum value of coverage is set to half of maximum distance between pairs of sampled points, as the reference distance at which the variogram can be considered meaningful (dc=dmax/2). This option allows you to specify a maximum distance for computing the experimental variogram, which can help to manage the variogram coverage and ensure that the variogram is computed over a meaningful spatial range, especially when there are pairs of points that are very far apart and may not contribute meaningful information to the variogram estimation.
+     * @brief Set the variogram coverage (dc), i.e. the largest lag distance of the experimental variogram. By default the coverage is half of the maximum distance between pairs of sampled points, as the reference distance at which the variogram can be considered meaningful (dc=dmax/2); the value of this option replaces dc directly (it is not halved). This option allows you to specify a maximum distance for computing the experimental variogram, which can help to manage the variogram coverage and ensure that the variogram is computed over a meaningful spatial range, especially when there are pairs of points that are very far apart and may not contribute meaningful information to the variogram estimation.
      * @default -DBL_MAX
      * @format double value
      * @example --maxdist 10
      */
     ValueArg<double> setMaxDistance         ("", "maxdist", "Set maximum points distance for computing experimental variogram", false, -DBL_MAX, "double", cmd);
+
+    /**
+     * @brief Set the upper bound of the range searched by the variogram model fitting (--vario MODEL). The experimental lags stop at the coverage dc (see --maxdist), but the range of the model can be longer than the last lag: this happens when the experimental variogram does not reach the sill within the lags (e.g. a variogram along the layers that rises slowly). By default the bound is the last lag of the experimental variogram, and a WARNING is printed when the fitted range reaches the bound, since the range is then a lower bound and not an estimate. The search step is not changed by this option (last lag / --rangestep).
+     * @default last lag of the experimental variogram
+     * @format double value (length, same unit as the coordinates)
+     * @example --vario MODEL --maxrange 120
+     */
+    ValueArg<double> setMaxRange            ("", "maxrange", "Set the upper bound of the range searched by the variogram model fitting (default: last lag)", false, -1.0, "double", cmd);
 
     /**
      * @brief Set tolerance factor for lag tolerance to compute experimental variogram (tolerance = lag spacing/tolfac). This option allows you to specify a tolerance factor for computing the experimental variogram, which can help to manage the trade-off between detail and noise in the variogram estimation. The tolerance factor is used to calculate the lag tolerance (tol) based on the lag spacing, and adjusting this parameter can help to achieve a more robust variogram estimation by controlling the inclusion of point pairs in the computation of the experimental variogram points.
@@ -592,6 +602,16 @@ int main(int argc, char** argv)
 
     // Parse the argv array.
     cmd.parse(argc, argv);
+
+    if(setMaxRange.isSet())
+    {
+        if(setMaxRange.getValue() <= 0.0)
+        {
+            std::cout << FRED("ERROR: --maxrange must be positive.") << std::endl;
+            exit(1);
+        }
+        set_fit_max_range(setMaxRange.getValue());
+    }
 
     // --type AUTO (explicit or default) means automatic model selection: treat it as "model not fixed"
     const bool isModelFixed = setModel.isSet() && setModel.getValue().compare("AUTO") != 0;
@@ -1476,6 +1496,8 @@ int main(int argc, char** argv)
                                 fitted_exp_var = fit_ind_variogram(exp_var, setRangeStep.getValue(), setNuggetStep.getValue(), var_cat, w_type);
                             }
 
+                            warn_range_at_bound(exp_var, fitted_exp_var, setRangeStep.getValue(), "category " + std::to_string(categ.at(cat)));
+
                             std::vector<MUSE::variogram_methods> fitvario;
 
                             MUSE::variogram_methods fitvariov;
@@ -1703,6 +1725,10 @@ int main(int argc, char** argv)
                             {
                                 std::cerr << "ERROR Computing directional variogram modeling ... " << e.what() << std::endl;
                             }
+
+                            for(size_t i=0; i<vv.size() && i<dir_ex_var.size() && i<directions.size(); i++)
+                                warn_range_at_bound(dir_ex_var.at(i), vv.at(i), setRangeStep.getValue(),
+                                                    "category " + std::to_string(categ.at(cat)) + ", direction " + std::to_string(directions.at(i)));
 
                             if(vv.empty())
                                 std::cout << "fitting vector is empty ###########################" << std::endl;
@@ -2266,6 +2292,8 @@ int main(int argc, char** argv)
                                 std::cout << "Automatic fitting of experimental variogram ... " << std::endl;
                                 fitted_exp_var = fit_variogram(exp_var, setRangeStep.getValue(), setNuggetStep.getValue(), w_type);
                             }
+
+                            warn_range_at_bound(exp_var, fitted_exp_var, setRangeStep.getValue(), Variable.getValue());
 
                             std::vector<MUSE::variogram_methods> fitvario;
 
@@ -2965,6 +2993,10 @@ int main(int argc, char** argv)
                             {
                                 std::cerr << "ERROR Directional variogram " << e.what() << std::endl;
                             }
+
+                            for(size_t i=0; i<vv.size() && i<dir_ex_var.size() && i<directions.size(); i++)
+                                warn_range_at_bound(dir_ex_var.at(i), vv.at(i), setRangeStep.getValue(),
+                                                    Variable.getValue() + ", direction " + std::to_string(directions.at(i)));
 
                             std::vector<MUSE::variogram_methods> fitvario;
                             for(size_t i=0; i<vv.size(); i++)
