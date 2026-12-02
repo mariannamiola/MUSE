@@ -173,6 +173,48 @@ public:
         #endif
     };
 
+    // Search and simulation parameters of muse_compute -C (written for every run; JSON files written
+    // before this block existed are read with the default values below)
+    struct Search
+    {
+        int seed = -1;                  // base seed of the realizations (SISIM: seed + n); -1 = not set by MUSE
+        uint n_input_data = 0;          // --input: input samples (per octant with --octant)
+        uint n_simulated_data = 0;      // --simulated: previously simulated nodes
+        bool octant_search = false;     // --octant
+        double scale_radius = 0.0;      // --scaleradius
+        double neigh_filter = -1.0;     // --neighfilter (SISIM only); -1 = not used
+        std::string output;             // --out (MEAN / VECSIM)
+        std::string realizations;       // file pattern of the saved realizations ("" = not saved)
+
+        #ifdef MUSE_USES_CEREAL
+        template <class Archive>
+        void serialize( Archive & ar )
+        {
+            ar (CEREAL_NVP(seed));
+            ar (CEREAL_NVP(n_input_data));
+            ar (CEREAL_NVP(n_simulated_data));
+            ar (CEREAL_NVP(octant_search));
+            ar (CEREAL_NVP(scale_radius));
+            ar (CEREAL_NVP(neigh_filter));
+            ar (CEREAL_NVP(output));
+            ar (CEREAL_NVP(realizations));
+        }
+
+        template <class Archive>
+        void deserialize( Archive & ar )
+        {
+            ar (CEREAL_NVP(seed));
+            ar (CEREAL_NVP(n_input_data));
+            ar (CEREAL_NVP(n_simulated_data));
+            ar (CEREAL_NVP(octant_search));
+            ar (CEREAL_NVP(scale_radius));
+            ar (CEREAL_NVP(neigh_filter));
+            ar (CEREAL_NVP(output));
+            ar (CEREAL_NVP(realizations));
+        }
+        #endif
+    };
+
 
 
 
@@ -196,6 +238,7 @@ public:
     const MUSE::variogram_methods &getFitExpVariog () const { return  fit_experimental_vario; }
 
     const Simulation        &getSimulation      () const    { return  simulation; }
+    const Search            &getSearch          () const    { return  search; }
 
 
 
@@ -218,6 +261,7 @@ public:
     void setFitExpVariog    (const MUSE::variogram_methods &d)    { fit_experimental_vario = d; }
 
     void setSimulation      (const Simulation &d)       { simulation = d; }
+    void setSearch          (const Search &d)           { search = d; }
 
 
     // Additional Methods
@@ -243,6 +287,7 @@ public:
         ar (CEREAL_NVP(fit_experimental_vario));
 
         ar (CEREAL_NVP(simulation));
+        ar (CEREAL_NVP(search));
     }
 
     template <class Archive>
@@ -260,6 +305,12 @@ public:
         ar (CEREAL_NVP(fit_experimental_vario));
 
         ar (CEREAL_NVP(simulation));
+        // guarded to preserve compatibility with JSON files written before this field existed
+        try
+        {
+            ar (CEREAL_NVP(search));
+        }
+        catch (const cereal::Exception &) { /* legacy file without search parameters: keep defaults */ }
     }
 #endif
 
@@ -282,6 +333,7 @@ private:
     MUSE::variogram_methods fit_experimental_vario;
 
     Simulation simulation;
+    Search search;
 
 
     bool readConfFileJSON   (const std::string filename);

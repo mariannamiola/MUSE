@@ -4,6 +4,7 @@
 #include <string>
 
 #include <cereal/archives/json.hpp>
+#include "muselib/metadata/environment.h"
 
 namespace MUSE
 {
@@ -65,52 +66,8 @@ class MUSE::Project
 class MUSE::ProjectMeta
 {
 public:
-    struct Env
-    {
-        //std::string version;
-        std::string created;
-        std::string os;
-        std::string arch;
-        std::string compiler;
-
-
-
-        // // Get Methods
-        // const std::string getVersion        ()  const { return version; }
-        // const std::string getCreated        ()  const { return created; }
-        // const std::string getAuthor         ()  const { return author; }
-        // const std::string getAffiliation    ()  const { return affiliation; }
-
-
-        // // Set Methods
-        // void setFolder      (const std::string s)  { version = s; }
-        // void setName        (const std::string s)  { created = s; }
-        // void setAuthority   (const std::string s)  { author = s; }
-        // void setAffiliation (const std::string s)  { affiliation = s; }
-
-
-        #ifdef MUSE_USES_CEREAL
-        template <class Archive>
-        void serialize( Archive & ar )
-        {
-            //ar (CEREAL_NVP(version));
-            ar (CEREAL_NVP(created));
-            ar (CEREAL_NVP(os));
-            ar (CEREAL_NVP(arch));
-            ar (CEREAL_NVP(compiler));
-        }
-
-        template <class Archive>
-        void deserialize( Archive & ar )
-        {
-            //ar (CEREAL_NVP(version));
-            ar (CEREAL_NVP(created));
-            ar (CEREAL_NVP(os));
-            ar (CEREAL_NVP(arch));
-            ar (CEREAL_NVP(compiler));
-        }
-        #endif
-    };
+    // software and execution environment (git commits, compiler, threads): see muselib/metadata/environment.h
+    using Env = MUSE::Environment;
 
     // Get Methods
     const MUSE::Project     &getProject     () const    { return  project; }
