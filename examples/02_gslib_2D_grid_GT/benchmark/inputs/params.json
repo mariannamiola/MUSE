@@ -1,0 +1,34 @@
+{
+  "variable": "p_c",
+  "nsim": 100,
+  "seeds": [
+    69069,
+    12345
+  ],
+  "grid": {
+    "nx": 50,
+    "xmn": 0.5,
+    "xsiz": 1.0,
+    "ny": 50,
+    "ymn": 0.5,
+    "ysiz": 1.0
+  },
+  "tails": {
+    "zmin": 0.0,
+    "zmax": 60.0
+  },
+  "vario": {
+    "model": "Sph",
+    "nugget": 0.15,
+    "partial_sill": 0.85,
+    "range": 9.8718
+  },
+  "search": {
+    "ktype": "OK",
+    "radius": 10.85898,
+    "ndmax": 24,
+    "max_per_octant": 6,
+    "nodmax": 12
+  },
+  "declustered_mean": 2.325794692534508
+}

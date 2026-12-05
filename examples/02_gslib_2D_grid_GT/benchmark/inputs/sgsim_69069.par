@@ -1,0 +1,36 @@
+                  Parameters for SGSIM
+                  ********************
+
+START OF PARAMETERS:
+cluster_w.dat                 \file with data
+1  2  0  3  4  0              \  columns for X,Y,Z,vr,wt,sec.var.
+-1.0       1.0e21             \  trimming limits
+1                             \transform the data (0=no, 1=yes)
+sgsim_69069.trn              \  file for output trans table
+0                             \  consider ref. dist (0=no, 1=yes)
+histsmth.out                  \  file with ref. dist distribution
+1  2                          \  columns for vr and wt
+0.0    60.0                   \  zmin,zmax(tail extrapolation)
+1       0.0                   \  lower tail option, parameter
+1      60.0                   \  upper tail option, parameter
+0                             \debugging level: 0,1,2,3
+sgsim_69069.dbg              \file for debugging output
+sgsim_69069.out              \file for simulation output
+100                           \number of realizations to generate
+50    0.5    1.0              \nx,xmn,xsiz
+50    0.5    1.0              \ny,ymn,ysiz
+1     0.5    1.0              \nz,zmn,zsiz
+69069                         \random number seed
+0     24                      \min and max original data for sim
+12                            \number of simulated nodes to use
+1                             \assign data to nodes (0=no, 1=yes)
+0     3                       \multiple grid search (0=no, 1=yes),num
+6                             \maximum data per octant (0=not used)
+10.8590  10.8590  10.8590     \maximum search radii (hmax,hmin,vert)
+ 0.0   0.0   0.0              \angles for search ellipsoid
+1     0.60   1.0              \ktype: 0=SK,1=OK,2=LVM,3=EXDR,4=COLC
+none.dat                      \  file with LVM, EXDR, or COLC variable
+4                             \  column for secondary variable
+1    0.1500                   \nst, nugget effect
+1    0.8500  0.0   0.0   0.0     \it,cc,ang1,ang2,ang3
+         9.8718  9.8718  9.8718     \a_hmax, a_hmin, a_vert

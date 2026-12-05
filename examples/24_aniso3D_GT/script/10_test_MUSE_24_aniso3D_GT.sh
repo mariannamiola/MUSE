@@ -36,7 +36,8 @@ for app in muse_project muse_data muse_vario; do
 done
 export PATH=${MUSE}/bin:$PATH
 
-export DATA_SOURCE=${MUSE}/examples/${setPROJECT_NAME}/data
+# Input data folder: override with DATA_SOURCE=<dir> (e.g. the configurations of 30_run_T4.sh)
+export DATA_SOURCE=${DATA_SOURCE:-${MUSE}/examples/${setPROJECT_NAME}/data}
 
 # Working directory: default to examples/MUSE_test like every other example.
 # Override ONLY via an explicit -w|--work <dir> (do NOT treat an arbitrary
@@ -80,7 +81,7 @@ muse_data -C -p ${WP}
 ######################################################
 ################ 2. VARIO 3D (ELLIPSOID) #############
 
-# Full 3D directional variogram on the AUTO orientation grid (--pstep 45 -> 13 planes),
+# Full 3D directional variogram on the AUTO orientation grid (--pstep 30 -> 31 planes),
 # 6 in-plane scan directions (30 degree step), variable lag spacing
 muse_vario -V -p ${WP} -v ${VAR} --nscore YES --vario MODEL --dim 3D --dir DIR \
            --deg 30 --degtol 15 --zdegtol 15 --lagspac VARIABLE \

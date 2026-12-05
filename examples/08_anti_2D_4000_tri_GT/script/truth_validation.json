@@ -1,0 +1,142 @@
+{
+  "work_folder": "MUSE_test",
+  "project_name": "08_anti_2D_4000_tri_GT",
+  "samples": "AMGA_GT_anti.csv",
+  "varname": "class",
+  "categories": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "geometry": {
+    "name": "anti",
+    "ext": "obj",
+    "axes": [
+      "X",
+      "Z"
+    ]
+  },
+  "fold": {
+    "amplitude": 40.0,
+    "wavelength": 100.0
+  },
+  "compute": {
+    "folder": "class_anti_DIR2D_geom_anti",
+    "best": "_stats/class_best.csv",
+    "pdf": "class_{cat}_pdf.csv",
+    "realizations": "class_real_*.csv"
+  },
+  "truth": {
+    "file": "../data/truth_section.png",
+    "extent": {
+      "hmin": 0.586,
+      "hmax": 99.99,
+      "vmin": -15.06,
+      "vmax": 0.0
+    },
+    "register": false,
+    "palette": {
+      "1": [
+        255,
+        255,
+        255
+      ],
+      "2": [
+        255,
+        255,
+        71
+      ],
+      "3": [
+        217,
+        180,
+        71
+      ],
+      "4": [
+        144,
+        107,
+        71
+      ],
+      "5": [
+        71,
+        180,
+        255
+      ],
+      "6": [
+        71,
+        71,
+        255
+      ],
+      "7": [
+        71,
+        180,
+        71
+      ],
+      "8": [
+        71,
+        71,
+        71
+      ]
+    },
+    "nodata_color": null,
+    "line_colors": [
+      [
+        255,
+        71,
+        71
+      ]
+    ],
+    "thin_line_colors": [
+      [
+        71,
+        71,
+        71
+      ]
+    ],
+    "thin_line_px": 3,
+    "max_color_distance": 60.0
+  },
+  "evaluation": {
+    "exclude_distance": 0.5,
+    "distance_bins": [
+      0.0,
+      0.5,
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      7.0
+    ],
+    "n_reliability_bins": 10,
+    "n_entropy_bins": 10,
+    "grid_resolution": [
+      0.1,
+      0.05
+    ],
+    "max_lag": [
+      10.0,
+      2.0
+    ],
+    "structure_truth": "triangles"
+  },
+  "maps": {
+    "enabled": true,
+    "radius_h": 1.5,
+    "radius_v": 0.25,
+    "angle": 0.0,
+    "data_weight": 5.0,
+    "iterations": 1,
+    "match_proportions": true,
+    "target_proportions": "muse"
+  },
+  "output": {
+    "dir": "_validation",
+    "figures": true,
+    "format": "png"
+  }
+}

@@ -201,7 +201,7 @@ fi
 function jumpto
 {
     label=$1
-    cmd=$($SED	 -n "/$label:/{:a;n;p;ba};" $0 | grep -v ':$')
+    cmd=$($SED -n "/$label:/{:a;n;p;ba};" "$0" | grep -v ':$' | grep -v '^)$')
     eval "$cmd"
     exit
 }
