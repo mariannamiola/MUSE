@@ -5,8 +5,6 @@ dataset `cluster.dat` (140 clustered samples), for which the exhaustive referenc
 All the tools receive the same inputs: MUSE declustering weights, normal-score variogram fitted by MUSE,
 ordinary kriging with octant search, the same 50 × 50 grid and the same tails of the back transformation.
 
-Results of the paper: Table 1, Fig. 6, Tables SM6–SM7.
-
 ## Requirements
 
 - MUSE built (the scripts add `../../../bin` to the `PATH`)
@@ -35,12 +33,12 @@ python3 50_compare_tools.py
 
 In `../../MUSE_test/02_gslib_2D_grid_GT/out/validation/_paper/`:
 
-| File | Paper |
+| File | Content |
 |---|---|
-| `table_runs.csv/.tex` | Table 1: metrics against the reference field (E-type, conditional std, accuracy plot) |
-| `table_pairs.csv/.tex` | Table SM6: differences between independent ensembles and between tools |
-| `table_realizations.csv/.tex` | Table SM7: statistics of the single realizations |
-| `fig_muse_gslib_gstat.pdf` | Fig. 6 |
+| `table_runs.csv/.tex` | metrics of each tool against the reference field (E-type, conditional std, accuracy plot) |
+| `table_pairs.csv/.tex` | differences between independent ensembles of the same tool and between tools |
+| `table_realizations.csv/.tex` | statistics of the single realizations |
+| `fig_muse_gslib_gstat.pdf` | maps of E-type and conditional std, variogram and distribution reproduction, accuracy plot |
 
 MUSE is run once with 200 realizations, split into two independent sets of 100; GSLIB and gstat with two
 seeds each. The MUSE realizations are reproducible only statistically: the values that depend on them

@@ -5,8 +5,6 @@ domains `D_01`–`D_04`, 15,702 porosity samples, 78,151 cells. Here every domai
 original coordinates, without stratigraphic transformation, for comparison: the simulated structures stay
 horizontal and cut the folded boundaries of the domains.
 
-Results of the paper: Fig. SM16 (a). Panel (b) is example `07_sec_anti_2D_4000_md_tri`.
-
 ## Requirements
 
 - MUSE built (the scripts add `../../../bin` to the `PATH`)
@@ -19,7 +17,7 @@ Results of the paper: Fig. SM16 (a). Panel (b) is example `07_sec_anti_2D_4000_m
 cd script
 
 # 1. MUSE pipeline: project, data, meshes of the four domains, merge, variograms and sGs of each domain
-#    in the original coordinates (the figure of the paper uses 100 realizations)
+#    in the original coordinates
 ./10_test_MUSE_07_sec_anti_2D_4000_md_tri_uncorrect.sh -s 100 project
 
 # 2. optional: map of the mean porosity on the merged mesh

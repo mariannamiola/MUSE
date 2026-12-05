@@ -5,8 +5,8 @@ Folded section made of four stacked domains `D_01`–`D_04` (from top to bottom)
 models each domain in its own stratigraphic coordinates: variography and simulation of the porosity
 `phi` (sGs) domain by domain.
 
-Results of the paper: Fig. SM16 (b). Panel (a), the same domains without stratigraphic transformation,
-is example [`07_sec_anti_2D_4000_md_tri_uncorrect`](../07_sec_anti_2D_4000_md_tri_uncorrect).
+The same domains without stratigraphic transformation are modelled in example
+[`07_sec_anti_2D_4000_md_tri_uncorrect`](../07_sec_anti_2D_4000_md_tri_uncorrect), for comparison.
 
 ## Requirements
 
@@ -20,7 +20,7 @@ is example [`07_sec_anti_2D_4000_md_tri_uncorrect`](../07_sec_anti_2D_4000_md_tr
 cd script
 
 # 1. MUSE pipeline: project, data, meshes of the four domains, merge, stratigraphic transformations,
-#    variograms and sGs of each domain (the figure of the paper uses 100 realizations)
+#    variograms and sGs of each domain
 ./10_test_MUSE_07_sec_anti_2D_4000_md_tri.sh -s 100 project
 
 # 2. optional: map of the mean porosity on the merged mesh

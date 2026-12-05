@@ -5,8 +5,6 @@ exponential model, ranges 60 / 30 / 12 m, azimuth 30°, roll 15°, nugget 0.1). 
 anisotropy ellipsoid automatically from directional variograms on 31 analysis planes; the result is
 compared with the prescribed one.
 
-Results of the paper: Figs. 3 and 5, Table SM5 (base configuration and test T4 on eight configurations).
-
 ## Requirements
 
 - MUSE built (the scripts add `../../../bin` to the `PATH`)
@@ -20,7 +18,7 @@ cd script
 # 1. base configuration: MUSE project, automatic 3D variography, comparison with the prescribed ellipsoid
 ./10_test_MUSE_24_aniso3D_GT.sh
 
-# 2. test T4: the eight configurations of the paper (sample size, clustering, covariance family,
+# 2. test T4: eight configurations (sample size, clustering, covariance family,
 #    anisotropy strength), each generated with seed 42, with GSTools fitted along the true axes as
 #    a baseline (about 8 min)
 ./30_run_T4.sh
@@ -30,10 +28,10 @@ Option of step 1: `-w <dir>` working directory (default `../../MUSE_test`).
 
 ## Results
 
-| Step | Output (in `../../MUSE_test/`) | Paper |
+| Step | Output (in `../../MUSE_test/`) | Content |
 |---|---|---|
-| 1 | `24_aniso3D_GT/out/vario/phi_DIR3D/phi.json` (ellipsoid, planes, directional variograms); comparison table printed on screen | Fig. 3 |
-| 2 | `24_aniso3D_GT_T4/T4_runs.csv`, `T4_table.tex` | Fig. 5, Table SM5 |
+| 1 | `24_aniso3D_GT/out/vario/phi_DIR3D/phi.json` (ellipsoid, planes, directional variograms); comparison table printed on screen | ellipsoid of the base configuration |
+| 2 | `24_aniso3D_GT_T4/T4_runs.csv`, `T4_table.tex` | range and axis errors of the eight configurations, MUSE and GSTools |
 
 The variography is deterministic: repeated runs give identical results.
 
@@ -57,4 +55,4 @@ The variography is deterministic: repeated runs give identical results.
 
 - Variography: normal scores, 31 analysis planes (dip and dip azimuth every 30°), 6 directions per plane
   (every 30°), tolerance 15°, variable lag spacing.
-- Result of the base configuration (paper): ranges 53.1 / 26.1 / 12.7 m, azimuth 40.6°, roll 16.6°, pitch 3.8°.
+- Result of the base configuration: ranges 53.1 / 26.1 / 12.7 m, azimuth 40.6°, roll 16.6°, pitch 3.8°.

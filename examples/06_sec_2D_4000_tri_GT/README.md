@@ -4,8 +4,8 @@ Vertical section (100 × 15 m) sampled by 11 boreholes (4,655 samples, 8 litholo
 MUSE builds a triangulated mesh of the section, computes the directional variograms and simulates the
 porosity `phi` (sGs) and the lithological class `class` (sIs).
 
-Results of the paper: 2D directional variography of the porosity (Fig. 2) and its variants on lag
-spacing and supervised fitting (Figs. SM4–SM5).
+It shows the 2D directional variography of the porosity and its variants on lag spacing and
+supervised fitting.
 
 ## Requirements
 
@@ -24,7 +24,7 @@ cd script
 # 2. optional: maps of the results (asks which config_*.json to use)
 pvpython 20_visual_2D.py
 
-# 3. variants of the variography for Figs. SM4-SM5
+# 3. variants of the variography (lag spacing, automatic fit)
 ./41_vario_variants.sh
 ```
 
@@ -35,11 +35,11 @@ Options of the pipeline: `-s <n>` number of realizations (default 10), `-w <dir>
 
 In `../../MUSE_test/06_sec_2D_4000_tri_GT/out/`:
 
-| File | Paper |
+| File | Content |
 |---|---|
-| `vario/phi_DIR2D/phi.json` | Fig. 2: directional variograms of `phi`, fitted models and anisotropy ellipse |
-| `validation/phi_lagconstant.json` | Fig. SM4: variogram with constant lag spacing |
-| `validation/phi_autonugget.json` | Fig. SM5: fully automatic fit (free nugget) |
+| `vario/phi_DIR2D/phi.json` | directional variograms of `phi`, fitted models and anisotropy ellipse |
+| `validation/phi_lagconstant.json` | the same variography with constant lag spacing |
+| `validation/phi_autonugget.json` | the same variography with a fully automatic fit (free nugget) |
 | `compute/` | realizations and statistics of `phi` and `class` |
 
 ## Data

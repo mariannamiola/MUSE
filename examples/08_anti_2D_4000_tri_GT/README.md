@@ -5,9 +5,6 @@ with its known reference section. MUSE builds a triangulated mesh, maps samples 
 stratigraphic coordinates (PROPORTIONAL transformation), computes the directional variograms and
 simulates the porosity `phi` (sGs) and the lithological class `class` (sIs).
 
-Results of the paper: folded-stratigraphy case of Sect. 4.2 (Tables 2–4, Figs. 8–11, Tables SM8–SM9,
-Figs. SM9–SM15).
-
 ## Requirements
 
 - MUSE built (the scripts add `../../../bin` to the `PATH`)
@@ -44,14 +41,14 @@ Options of the pipeline: `-s <n>` number of realizations (default 10), `-w <dir>
 
 ## Results
 
-| Step | Output (in `../../MUSE_test/`) | Paper |
+| Step | Output (in `../../MUSE_test/`) | Content |
 |---|---|---|
-| 3 | `08_anti_2D_4000_tri_GT/out/validation/_paper/table_metrics.*`, `table_classes.*` | Tables 2–3 |
-| 3 | `08_anti_2D_4000_tri_GT/out/validation/_paper/fig*.pdf`, `bodies.json` | Figs. 8–9, Figs. SM9–SM15 |
-| 3 | `08_anti_2D_4000_tri_GT/out/validation/_validation/phi_histogram.json` | mean porosity of the section (text) |
-| 4 | `08_anti_2D_4000_tri_GT_T8/T8_table.tex`, `T8_profiles.pdf` | Table 4, Fig. 11 |
-| 4 | `08_anti_2D_4000_tri_GT_mesh/mesh_table.tex`, `fig_mesh.pdf` | Fig. 10, Table SM8 |
-| 4 | `08_anti_2D_4000_tri_GT_timing/timing_table.tex` | Table SM9 |
+| 3 | `08_anti_2D_4000_tri_GT/out/validation/_paper/table_metrics.*`, `table_classes.*` | classification and probabilistic metrics; omission and commission errors by class |
+| 3 | `08_anti_2D_4000_tri_GT/out/validation/_paper/fig*.pdf`, `bodies.json` | maps, probabilities, reliability, proportions, body geometry, confusion matrices, errors |
+| 3 | `08_anti_2D_4000_tri_GT/out/validation/_validation/phi_histogram.json` | mean porosity of the realizations, of the reference and of the samples |
+| 4 | `08_anti_2D_4000_tri_GT_T8/T8_table.tex`, `T8_profiles.pdf` | leave-one-borehole-out prediction of the porosity |
+| 4 | `08_anti_2D_4000_tri_GT_mesh/mesh_table.tex`, `fig_mesh.pdf` | scores and body geometry on the four meshes |
+| 4 | `08_anti_2D_4000_tri_GT_timing/timing_table.tex` | simulation time against cells, realizations and samples |
 
 The simulations are reproducible only statistically: values that depend on the realizations may differ
 from the paper in the second or third decimal.
@@ -71,7 +68,7 @@ from the paper in the second or third decimal.
 | `10_test_MUSE_08_anti_2D_4000_tri_GT.sh` | full MUSE pipeline |
 | `11_lobo_sgs.sh`, `12_strat_sis.sh` | parts of the pipeline (sGs only, sIs only) used by the tests |
 | `30_validate_truth.py`, `truth_validation.json` | validation against the reference section and its settings |
-| `70_validate_realizations.py`, `80_paper_figures.py`, `48_phi_histogram.py` | single realizations, tables and figures of the paper, porosity histogram |
+| `70_validate_realizations.py`, `80_paper_figures.py`, `48_phi_histogram.py` | single realizations, validation tables and figures, porosity histogram |
 | `40_lobo_folds.py`, `42_run_T8.sh`, `43_validate_lobo.py` | leave-one-borehole-out test |
 | `60_run_mesh.sh`, `61_validate_mesh.py` | mesh sensitivity |
 | `62_run_timing.sh` | computational cost |
@@ -86,5 +83,5 @@ from the paper in the second or third decimal.
   single realizations saved.
 - Validation: cell by cell on the folded mesh, against the folded reference section (the stored reference
   read at the unfolded position of each cell); cells within 0.5 m of a sample or outside the reference are
-  not evaluated. Only the length and thickness of the bodies (Fig. 9) are measured in stratigraphic
+  not evaluated. Only the length and thickness of the bodies are measured in stratigraphic
   coordinates, along and across the layers.

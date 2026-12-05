@@ -5,8 +5,6 @@ discretized into 220,820 hexahedral cells (0.5 m). MUSE computes the directional
 and vertical) and simulates the velocity `S` (sGs) and three velocity classes `C` (sIs: topsoil,
 weathered material, bedrock) on the same mesh.
 
-Results of the paper: Sect. 4.3, Table 5 (line-to-line prediction, test T9).
-
 ## Requirements
 
 - MUSE built (the scripts add `../../../bin` to the `PATH`)
@@ -37,9 +35,9 @@ Options of the pipeline: `-s <n>` number of realizations (default 8), `-w <dir>`
 
 In `../../MUSE_test/22_Tomography_T9/`:
 
-| File | Paper |
+| File | Content |
 |---|---|
-| `T9_table.tex`, `T9_metrics.csv` | Table 5: RMSE, bias, coverage and CRPS of the velocity; accuracy, κ and Brier skill of the classes |
+| `T9_table.tex`, `T9_metrics.csv` | RMSE, bias, coverage and CRPS of the velocity; accuracy, κ and Brier skill of the classes |
 | `T9_summary.json` | variogram model, thresholds of the classes, samples of each line |
 | `work/t9_full/` | full run with both lines: velocity, class probabilities and most probable class on the mesh |
 

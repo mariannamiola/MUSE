@@ -268,8 +268,8 @@ The full list of examples, with a short description of each workflow, is given i
 
 ### Reproducing the results of the paper
 
-The examples used in the paper have a `README.md` in their folder, with the scripts to run and the table or
-figure of the paper produced by each output (see [`examples/README.md`](examples/README.md)). Simulations are
+The examples used in the paper have a `README.md` in their folder, with the scripts to run, in order, and
+the content of each output (see [`examples/README.md`](examples/README.md)). Simulations are
 reproducible statistically (values that depend on the realizations may differ in the second or third
 decimal), everything else exactly.
 
