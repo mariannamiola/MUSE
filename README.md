@@ -179,6 +179,8 @@ The CSV files imported by `muse_data` must start with **6 header rows**, followe
 | 5 | Description | Optional, may be empty |
 | 6 | Comments | Optional, may be empty |
 
+All 6 rows must be present, even when empty (e.g. `;;;`): with fewer header rows the first sample would be read as a header row. `muse_data` stops with an error when row 6 contains only numbers.
+
 Example (`examples/06_sec_2D_400_tri/data/samples_sec400.csv`):
 
 ```text
@@ -263,6 +265,13 @@ python 20_visual_3D.py      # 3D examples (e.g. 22_Tomography)
 
 The full list of examples, with a short description of each workflow, is given in
 [`examples/README.md`](examples/README.md).
+
+### Reproducing the results of the paper
+
+The examples used in the paper have a `README.md` in their folder, with the scripts to run and the table or
+figure of the paper produced by each output (see [`examples/README.md`](examples/README.md)). Simulations are
+reproducible statistically (values that depend on the realizations may differ in the second or third
+decimal), everything else exactly.
 
 ## Computational histories (EWoPe)
 
