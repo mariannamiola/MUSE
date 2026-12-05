@@ -31,19 +31,25 @@ muse_geometry -p <PDIR> [OPTIONS]
 - [`--convex`](#convex) — Set convex hull for points triangulation
 - [`--concave`](#concave) — Set concave hull for points triangulation
 - [`--boundary`](#boundary) — Set external boundary for points triangulation
+- [`--projbz`](#projbz) — Project the external boundary on the data surface also when it is 3D (default: only 2D boundary, z = 0)
 - [`--opt`](#opt) — Set optimization flags enabled for triangulation or tetrahedralization
 - [`--grid`](#grid) — Set grid for 2D meshing
 - [`--resx`](#resx) — Set x resolution
 - [`--resy`](#resy) — Set y resolution
 - [`--resz`](#resz) — Set z resolution
 - [`--poly`](#poly) — Set generic polygon mesh for 2D meshing
-- [`--subset`](#subset) — Set (random) subset of points
+- [`--subset`](#subset) — Set the number of points of the RANDOM subset
+- [`--submode`](#submode) — Set the subset method (RANDOM or GRID)
+- [`--cellsize`](#cellsize) — Set the cell size of the GRID subset
+- [`--seed`](#seed) — Set the seed of the RANDOM subset
 - [`--meth`](#meth) — Set method for z values
 - [`--setz`](#setz) — Set const z values for new points
 - [`-O`, `--offset`](#offset) — Load polygon mesh and apply offset
 - [`--delta`](#delta) — Set DELTA offset
 - [`--abs`](#abs) — Set ABSOLUTE ELEVATION offset
 - [`-z`, `--zoffset`](#zoffset) — Set offset in Z direction
+- [`--dir`](#dir) — Set direction for offset and closing (Z, NORMAL or VEC)
+- [`--dirvec`](#dirvec) — Set direction vector for --dir VEC (dx,dy,dz)
 - [`-A`, `--append`](#append) — Append meshes
 - [`-T`, `--triobj`](#triobj) — Load trimeshes and create an object closed by surface meshes
 - [`-m`, `--mesh`](#mesh) — Set (multi) mesh files
@@ -377,10 +383,12 @@ Triangulation configuration (choose one):
 - [--convex](#convex): Convex hull triangulation (mutually exclusive with [--concave](#concave))
 - [--concave](#concave): Concave hull triangulation (mutually exclusive with [--convex](#convex))
 OPTIONAL:
-- [--boundary](#boundary): External boundary file
+- [--boundary](#boundary): External boundary file (constrained triangulation inside the boundary)
+- [--projbz](#projbz): Project a 3D boundary on the data surface
 - [--opt](#opt): Optimization flags
+The triangulation is performed on the XY plane; the data points keep their z values, the points added by Triangle (e.g. with [--opt](#opt) "q") get z interpolated from the mesh.
 
-**Example:** `--tri --convex OR --tri --concave --boundary /path/to/boundary.shp`
+**Example:** `--tri --convex OR --tri --concave OR --tri --boundary /path/to/boundary.dat`
 
 ---
 
@@ -416,13 +424,40 @@ OPTIONAL:
 
 **Type:** Value | `std::string`
 
-**Format:** `string (path to a boundary file)`
+**Format:** `string (path to the boundary file; the accepted format depends on the command, see below)`
 
 **Description:** Set external boundary for points triangulation
 
 **Default:** `empty (no external boundary is used).`
 
-**Dependencies:** Optional. Used with [--tri](#tri).
+**Dependencies:** Optional. Used with [--tri](#tri): constrained Delaunay triangulation (on the XY plane) of the points inside the boundary, which is kept as constraint; points outside the boundary are discarded.
+Accepted boundary files:
+- -P/[--pcl](#pcl) (point cloud) and -R/[--raster](#raster): ASCII text file of the boundary vertices, one vertex per line as three numbers "x y z" separated by blanks or tabs (no header, no commas; any extension, e.g. .dat, .xyz, .txt). The vertices must be ordered along the boundary (clockwise or counterclockwise); the polygon is closed automatically (a repeated first vertex is removed as duplicate). One polygon only, without holes. A .shp/.gpkg polygon is converted into this format by -V [--save](#save), which writes one .dat file per polygon in out/geometry/surf. With -R/[--raster](#raster) the boundary is used as 2D XY clipping domain (no rotation is applied).
+- -V/[--vector](#vector) (points read from a vector file in in/geometry): vector file .shp or .gpkg (read with GDAL, other extensions are not accepted); every polygon of the file is used as boundary of the same points. Polygons with holes (interior rings) are not supported.
+- -S/[--split](#split) with [--grid](#grid): triangle mesh file (e.g. .obj, .off); its boundary (on the XY plane) is used to cut the grid (the cells with centroid inside the boundary are kept).
+z values of the boundary vertices (constrained triangulation with -P, -R and -V):
+- 2D boundary (all z = 0, e.g. a 2D shape): always projected on the data surface (e.g. a DEM), z interpolated as weighted average of the neighbouring vertices (weights = 1/edge length).
+- 3D boundary (z not all null): z values kept, the triangulation is constrained to the 3D boundary. WARNING if some boundary vertices have z = 0 or if the boundary is far from the data (median |dz| > 1% of the data z range: expect a step along the boundary).
+- [--projbz](#projbz): the 3D boundary is projected on the data surface too.
+If no data points lie inside the boundary, the boundary z values are kept.
+
+**Example:** `muse_geometry -P -p /path/to/project --points /path/to/dem.xyz --tri --boundary /path/to/boundary.dat --opt q30 --obj`
+
+---
+
+#### `--projbz` {#projbz}
+
+**Type:** Switch
+
+**Format:** `boolean flag`
+
+**Description:** Project the external boundary on the data surface in the constrained triangulation, also when the boundary is 3D
+
+**Default:** `false (2D boundary with all z = 0 is projected on the data surface; 3D boundary keeps its z values).`
+
+**Dependencies:** Used with [--tri](#tri) (with [--boundary](#boundary) or with a fixed boundary). By default a 2D boundary (all z = 0, e.g. a 2D shape) is always projected on the triangulated data (e.g. a DEM): its z values are interpolated as weighted average of the neighbouring vertices (weights = 1/edge length), so that no step is produced along the border. A 3D boundary (z not all null) keeps its z values and the triangulation is constrained to it; warnings are printed if some of its vertices have z = 0 or if its z values are far from the data surface (median |dz| > 1% of the data z range). Set [--projbz](#projbz) to project a 3D boundary too (e.g. boundary z values not reliable). Points added by Triangle (e.g. with [--opt](#opt) "q") always get interpolated z.
+
+**Example:** `muse_geometry -P -p /path/to/project --points /path/to/dem.xyz --tri --boundary /path/to/boundary3d.dat --projbz --obj`
 
 ---
 
@@ -525,13 +560,69 @@ Must be used together with [--resx](#resx)
 
 **Type:** Value | `int`
 
-**Format:** `int (number of points in the random subset)`
+**Format:** `int (number of distinct points randomly drawn from the input points, > 0)`
 
-**Description:** Set (random) subset of points
+**Description:** Set the number of points of the RANDOM subset
 
-**Default:** `10`
+**Default:** `not set (all the input points are used).`
 
-**Dependencies:** Optional. Extracts a random subset of the input points.
+**Dependencies:** Optional. Used with -P/[--pcl](#pcl) [--points](#points), with [--submode](#submode) RANDOM (default). Exactly the requested number of distinct points is drawn (all the points if the number is larger than the input), keeping the input order, from the whole input file, i.e. before the clipping with [--boundary](#boundary). The seed of the random generator is printed: set it with [--seed](#seed) to reproduce the same subset. The subset is saved in out/geometry/surf/_subset.xyz. See [--submode](#submode) for the characteristics of the returned subset.
+
+**Example:** `muse_geometry -P -p /path/to/project --points /path/to/dem.xyz --subset 100000 --seed 42 --tri --boundary /path/to/boundary.dat --obj`
+
+---
+
+#### `--submode` {#submode}
+
+**Type:** Value | `std::string`
+
+**Allowed values:** `RANDOM`, `GRID`
+
+**Description:** Set the method used to extract a subset of the input points. RANDOM: --subset distinct points drawn at random (reproducible with --seed). GRID: the XY plane is divided in square cells of size --cellsize and one point per cell is kept (the point nearest to the cell centre), so the points are evenly spaced; deterministic.
+
+**Default:** `"RANDOM"`
+
+**Dependencies:** Optional. Used with -P/[--pcl](#pcl) [--points](#points). RANDOM requires [--subset](#subset); GRID requires [--cellsize](#cellsize). Both methods work on the whole input file (before the clipping with [--boundary](#boundary)) and return original input points (z values are neither interpolated nor averaged), in the input order; the subset is saved in out/geometry/surf/_subset.xyz and replaces the input points in the following steps (e.g. [--tri](#tri)). Printed: method, seed (RANDOM) or cell size (GRID), number of points before and after the subset.
+Returned subset:
+- RANDOM: exactly [--subset](#subset) distinct points (all the points if [--subset](#subset) is larger than the input). The spacing is irregular (clusters and gaps): with [--tri](#tri) [--opt](#opt) "q" Triangle adds many points (z interpolated) to reach the requested quality. A different subset at each run, unless [--seed](#seed) is set (the seed used is always printed).
+- GRID: one point for each non-empty square cell of size [--cellsize](#cellsize) (the point nearest to the cell centre). The number of points is not set directly: it is about (area covered by the points) / cellsize^2. The points are evenly spaced (about [--cellsize](#cellsize)), so the triangulation is regular and Triangle adds few points; deterministic (same subset at each run). GRID works on the XY plane (e.g. DEM or horizontal surfaces).
+- GRID on gridded data (e.g. a DEM on a regular grid): the subset is itself a regular lattice. Good for surfaces, but not recommended before the tetrahedral meshing (-M [--tet](#tet)) of a volume closed by surfaces with the same lattice (e.g. a DEM and its offset with -O): the regular (co-spherical) points produce flat tetrahedra (slivers, also with null volume). Use RANDOM for volume meshes.
+
+**Example:** `muse_geometry -P -p /path/to/project --points /path/to/dem.xyz --submode GRID --cellsize 10 --tri --boundary /path/to/boundary.dat --obj`
+
+---
+
+#### `--cellsize` {#cellsize}
+
+<div class="required"><strong>⚠ Required:</strong> true with --submode GRID.</div>
+
+**Type:** Value | `double`
+
+**Format:** `double (cell size on the XY plane, in the units of the points, > 0)`
+
+**Description:** Set the cell size of the GRID subset
+
+**Default:** `not set`
+
+**Dependencies:** Used with [--submode](#submode) GRID: one point is kept for each square cell of size [--cellsize](#cellsize) (cells aligned with the minimum x and y of the points). The resulting spacing of the points is about [--cellsize](#cellsize) and the number of points about (area covered by the points) / cellsize^2. See [--submode](#submode) for the characteristics of the returned subset (and the limits with gridded data before -M [--tet](#tet)).
+
+**Example:** `muse_geometry -P -p /path/to/project --points /path/to/dem.xyz --submode GRID --cellsize 10 --tri --obj`
+
+---
+
+#### `--seed` {#seed}
+
+**Type:** Value | `unsigned long long`
+
+**Format:** `unsigned int (64 bit)`
+
+**Description:** Set the seed of the random generator of the RANDOM subset
+
+**Default:** `not set (random seed, different at each run; the seed used is printed).`
+
+**Dependencies:** Used with [--subset](#subset) ([--submode](#submode) RANDOM). With the same seed and the same input file the same subset is extracted, on any platform.
+
+**Example:** `muse_geometry -P -p /path/to/project --points /path/to/dem.xyz --subset 100000 --seed 42 --tri --obj`
 
 ---
 
@@ -593,25 +684,59 @@ Must be used together with [--resx](#resx)
 
 **Format:** `boolean flag`
 
-**Description:** Set ABSOLUTE ELEVATION offset
+**Description:** Set ABSOLUTE ELEVATION offset: all vertices are projected along the direction u onto the plane u·p = value, i.e. z = value with --dir Z; u is the normal of the best-fit plane with --dir NORMAL, the --dirvec vector with --dir VEC
 
 **Default:** `false (absolute-elevation offset is disabled by default).`
 
-**Dependencies:** Used with -O/[--offset](#offset). Mutually exclusive with [--delta](#delta).
+**Dependencies:** Used with -O/[--offset](#offset). Mutually exclusive with [--delta](#delta). With [--dir](#dir) NORMAL the normal is oriented so that its largest component is positive (e.g. +y for a section parallel to the x-z plane, so the value is the y coordinate). Error if u is parallel to the surface (e.g. [--dir](#dir) Z on a vertical section), which would collapse it.
 
 ---
 
 #### `-z`, `--zoffset` {#zoffset}
 
+<div class="required"><strong>⚠ Required:</strong> true with -O/--offset.</div>
+
 **Type:** Value | `double`
 
 **Format:** `double`
 
-**Description:** Set offset in Z direction
+**Description:** Set offset value: distance along the direction u of --dir (--delta) or absolute coordinate u·p along u (--abs); with the default --dir Z, shift along z or absolute z elevation
 
 **Default:** `0.0`
 
-**Dependencies:** Used with -O/[--offset](#offset).
+**Dependencies:** Used with -O/[--offset](#offset) and [--dir](#dir).
+
+---
+
+#### `--dir` {#dir}
+
+**Type:** Value | `std::string`
+
+**Allowed values:** `Z`, `NORMAL`, `VEC`
+
+**Description:** Set the direction u used by -O/--offset and -T/--triobj. Z: global z axis (vertical shift). NORMAL: normal of the best-fit plane of the (first) mesh, so offset and closing work on inclined and vertical surfaces too. VEC: direction given by --dirvec (oblique offset/closing; the surface does not need to be planar). With --delta, -z is the distance along u (with NORMAL, u is oriented as the mesh faces); with --abs, -z is the absolute coordinate u·p along u (with NORMAL, u is oriented with its largest component positive).
+
+**Default:** `"Z"`
+
+**Dependencies:** Used with -O/[--offset](#offset) ([--delta](#delta) or [--abs](#abs)) and -T/[--triobj](#triobj) (with NORMAL the two surfaces must be parallel). VEC requires [--dirvec](#dirvec).
+
+**Example:** `muse_geometry -O -p /path/to/project -m section.obj --abs -z 1.0 --dir NORMAL --obj`
+
+---
+
+#### `--dirvec` {#dirvec}
+
+**Type:** Value | `std::string`
+
+**Format:** `string "dx,dy,dz"`
+
+**Description:** Set the direction vector for --dir VEC, as three comma-separated components. The vector is normalized, so -z is always a distance (--delta) or a coordinate (--abs) along the unit vector.
+
+**Default:** `"" (not set)`
+
+**Dependencies:** Used with [--dir](#dir) VEC, by -O/[--offset](#offset) and -T/[--triobj](#triobj). The direction must not be (almost) parallel to the surface.
+
+**Example:** `muse_geometry -O -p /path/to/project -m section.obj --delta -z 1.0 --dir VEC --dirvec 0,1,0 --obj`
 
 ---
 
@@ -1161,7 +1286,7 @@ The vertical step is then `offset / count`, so the last band has the same height
 
 **Format:** `boolean flag`
 
-**Description:** Merge two meshes (surfaces or volumes) into a single mesh. The two meshes are passed with -m/--mesh (exactly two times) and must be of the same format and type. Surfaces: two surfaces are merged along their boundary (boundary vertices with identical coordinates are fused); two watertight surfaces are merged at coincident vertices; mixing an open and a closed surface is not allowed. Volumes: meshes are merged at coincident vertices within the distance set by --proxthresh. The result is saved as NAME0_NAME1 (NAME0, NAME1: file names of the two input meshes without extension) in PROJECT/out/geometry/surf (surfaces) or PROJECT/out/geometry/volume (volumes).
+**Description:** Merge two meshes (surfaces or volumes) into a single mesh. The two meshes are passed with -m/--mesh (exactly two times) and must be of the same kind: two surface meshes (.off/.obj) or two volume meshes (.mesh/.vtk) with the same element type (tetrahedra or hexahedra). Surfaces: two open surfaces are merged along their boundary (boundary vertices with identical coordinates are fused); two closed surfaces are merged at coincident vertices; mixing an open and a closed surface is not allowed. Volumes: meshes are merged at coincident vertices within the distance set by --proxthresh. The result is saved as NAME0_NAME1 (NAME0, NAME1: file names of the two input meshes without extension) in PROJECT/out/geometry/surf (surfaces) or PROJECT/out/geometry/volume (volumes); the output format is set by --obj (surfaces) or --vtk (volumes).
 
 **Default:** `false (mesh merging is disabled by default).`
 

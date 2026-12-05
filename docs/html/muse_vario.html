@@ -368,7 +368,7 @@
   <li><a href="#itype"><code>--itype</code></a> — Set type of model variogram for indicators. The category is specified by its value (it must be an integer).</li>
   <li><a href="#inugget"><code>--inugget</code></a> — Set nugget for indicators. The category is specified by its value (it must be an integer).</li>
   <li><a href="#imaxdist"><code>--imaxdist</code></a> — Set max distance for computing variogram for indicators (NOT ENABLE)</li>
-  <li><a href="#mse"><code>--mse</code></a> — Set mse criterion for fitting variogram. (Active only for continuos variables).</li>
+  <li><a href="#mse"><code>--mse</code></a> — Set the weights of the weighted least squares fitting of the model variogram (continuous and indicator variables)</li>
   <li><a href="#npoints"><code>--npoints</code></a> — Set number of experimental variogram points (bins)</li>
   <li><a href="#vclean"><code>--vclean</code></a> — Set number of variogram points pairs to compute variogram experimental points avoiding noisy variogram points</li>
   <li><a href="#rangestep"><code>--rangestep</code></a> — Set range step for computing variogram model</li>
@@ -804,7 +804,7 @@ A smaller vertical bandwidth can help to focus the analysis on more local spatia
 
 <div class="dependencies"><strong>Dependencies:</strong> When using <a href="#vario">--vario</a> MODEL, this flag becomes important for fitting a theoretical variogram model to the experimental variogram. Available model types include:
 <ul>
-  <li>AUTO: The model type is automatically selected based on the characteristics of the experimental variogram. The fitting process will evaluate different model types and select the one that best fits the experimental variogram based on the specified MSE criterion (with <a href="#mse">--mse</a>).</li>
+  <li>AUTO: (continuous variables; for indicator variables see <a href="#itype">--itype</a>) The spherical, Gaussian and exponential models are fitted (LINEAR is not considered) and the model with the lowest weighted error (weights set by <a href="#mse">--mse</a>) is selected. A Gaussian model is not retained when its nugget exceeds 5% of the sill (WARNING "Nugget is major than 5% of total sill" is printed): the next best model is used. For directional variograms the check uses the nugget averaged on the directions (sill = 1 for normal score values). The check applies only to the automatic selection: with <a href="#type">--type</a> GAUSSIAN the Gaussian model is always used.</li>
   <li>SPHERICAL: Fits a spherical variogram model to the experimental variogram.</li>
   <li>GAUSSIAN: Fits a Gaussian variogram model to the experimental variogram.</li>
   <li>EXPONENTIAL: Fits an exponential variogram model to the experimental variogram.</li>
@@ -846,7 +846,9 @@ A smaller vertical bandwidth can help to focus the analysis on more local spatia
 <p><strong>Description:</strong> Set type of model variogram for indicators. This option allows you to specify the type of theoretical variogram model to be fitted to the experimental variogram for indicator variables when using the --vario MODEL option. The category for indicators is specified by its value (it must be an integer), which allows for fitting different variogram models for different categories of indicator variables.</p>
 
 <div class="dependencies"><strong>Dependencies:</strong> When using <a href="#vario">--vario</a> MODEL for indicator variables, this flag becomes important for fitting a theoretical variogram model to the experimental variogram for each category of indicator variables.
-The category is specified by its value (it must be an integer), allowing for the fitting of different variogram models for different categories of indicator variables, which can be useful for capturing the spatial continuity of different classes or categories in the data.</div>
+The category is specified by its value (it must be an integer), allowing for the fitting of different variogram models for different categories of indicator variables, which can be useful for capturing the spatial continuity of different classes or categories in the data.
+For the categories without <a href="#itype">--itype</a> the model is selected automatically between the spherical and the exponential models (lowest weighted error, weights set by <a href="#mse">--mse</a>). The Gaussian model is excluded from the automatic selection for indicators: an indicator variogram must satisfy the triangle inequality gamma(h1+h2) <= gamma(h1) + gamma(h2) (Matheron), hence it cannot be parabolic at the origin, and a Gaussian variogram is not a valid indicator variogram (Dubrule; Emery, 2010; Emery et al., 2026). The Gaussian model can be forced with <a href="#itype">--itype</a> GAUSSIAN!cat (a WARNING is printed).
+The models of the categories are fitted independently (one indicator variogram per category): the set of models is not guaranteed to be jointly consistent, and in the indicator simulation of muse_compute (SISIM criterion) the probabilities estimated by the indicator kriging are corrected for the order relations (each probability is clipped to [0,1], then the probabilities of the categories are normalized to sum 1).</div>
 
 <div class="example"><strong>Example:</strong> <code>--vario MODEL --itype SPHERICAL!1 --itype GAUSSIAN!2</code></div>
 
@@ -883,19 +885,22 @@ The category is specified by its value (it must be an integer), allowing for the
 
 <strong>Format:</strong> <code>selected string from allowed options</code> (<code>CRESSIE</code>, <code>CRESSIE_WEIGHTED</code>, <code>CRESSIE_WEIGHTED_MODIFIED</code>, <code>DEFAULT</code>)
 
-<p><strong>Description:</strong> Set criterion for fitting variogram models for mse computation (active only for continuous variables). This option allows you to specify the criterion to be used for fitting theoretical variogram models to the experimental variogram based on mean squared error (MSE) computation when using the --vario MODEL option for continuous variables. The choice of criterion can influence the selection of the best-fitting variogram model and can help to achieve a more accurate representation of spatial continuity in the data.</p>
+<p><strong>Description:</strong> Set the weights of the weighted least squares fitting of the model variogram to the experimental variogram (--vario MODEL), for continuous and indicator variables.</p>
 
-<strong>Default:</strong> <code>CRESSIE_WEIGHTED_MODIFIED.</code>
+<strong>Default:</strong> <code>CRESSIE_WEIGHTED_MODIFIED</code>
 
-<div class="dependencies"><strong>Dependencies:</strong> When using <a href="#vario">--vario</a> MODEL for continuous variables, this flag becomes important for fitting theoretical variogram models to the experimental variogram based on mean squared error (MSE) computation. Available criteria include:
+<div class="dependencies"><strong>Dependencies:</strong> Used with <a href="#vario">--vario</a> MODEL. The range and the nugget (and the model type, with <a href="#type">--type</a> AUTO or for the categories without <a href="#itype">--itype</a>) are searched on a grid of values (<a href="#rangestep">--rangestep</a>, <a href="#nugstep">--nugstep</a>) and the solution with the minimum weighted sum of squared errors is selected:
+SSE = sum_i w_i (gamma_model(h_i) - gamma_exp(h_i))^2
+on the lags with h_i > 0 and gamma_exp(h_i) not larger than the sill (1 for the normal score values of continuous variables, the variance of the indicator for indicator variables); N(h_i) is the number of pairs of the lag h_i. Available weights:
 <ul>
-  <li>CRESSIE: Uses the Cressie criterion for fitting variogram models, which is a commonly used approach that weights the squared differences between the experimental and model variogram values by the number of point pairs contributing to each variogram point, providing a more robust fitting that accounts for the variability in the number of point pairs across different lag distances.</li>
-  <li>CRESSIE_WEIGHTED: Uses a weighted version of the Cressie criterion for fitting variogram models, which further emphasizes the influence of variogram points with a higher number of point pairs, providing an even more robust fitting that can help to mitigate the influence of noisy variogram points that are computed with a low number of point pairs.</li>
-  <li>CRESSIE_WEIGHTED_MODIFIED: Uses a modified weighted version of the Cressie criterion for fitting variogram models, which incorporates additional adjustments to the weighting scheme to further enhance the robustness of the fitting process, particularly in cases where the experimental variogram may have a high level of noise or variability in the number of point pairs across different lag distances.</li>
-  <li>DEFAULT: Uses a default criterion for fitting variogram models based on MSE computation, which may be predefined in the software and can provide a standard approach to variogram model fitting without requiring the user to specify a particular criterion, allowing for a more streamlined analysis when the specific choice of criterion is not a primary concern for the user.</div></li>
+  <li>CRESSIE_WEIGHTED_MODIFIED (default): w_i = N(h_i) / h_i. Heuristic weights (not depending on gamma): larger weight on the lags with many pairs and on the short lags.</li>
+  <li>CRESSIE: w_i = N(h_i) / gamma_model(h_i)^2, the criterion of Cressie (1985): the weights use the variogram of the candidate model (type, range, nugget) evaluated in the search, since Var[gamma_exp(h)] is approximately 2 gamma(h)^2 / N(h). Larger weight on the lags with many pairs and low model values (short lags). The experimental variogram is not used in the weights, which would give the largest weight to the lags with a low experimental value by chance.</li>
+  <li>CRESSIE_WEIGHTED: w_i = N(h_i) / h_i^2. Heuristic weights as the default, with a stronger weight on the short lags.</li>
+  <li>DEFAULT: same as CRESSIE_WEIGHTED_MODIFIED.</li>
 </ul>
+The criterion used is printed ("MSE criterion for fitting is set on: ..."). See <a href="#type">--type</a> AUTO (continuous variables) and <a href="#itype">--itype</a> (indicator variables) for the candidate models of the automatic selection.</div>
 
-<div class="example"><strong>Example:</strong> <code>--vario MODEL --mse CRESSIE_WEIGHTED</code></div>
+<div class="example"><strong>Example:</strong> <code>--vario MODEL --mse CRESSIE</code></div>
 
 <div class="flag-separator"></div>
 

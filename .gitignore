@@ -118,3 +118,12 @@ examples/19_Polcevera_*/data/piana.xyz
 
 # from WSL
 *:Zone.Identifier
+# reproducibility of the paper (REPRODUCIBILITY.md): examples/reference/ IS versioned (reference results);
+# the following are local outputs, caches and private data
+__pycache__/
+.vscode/
+external/.cache/
+examples/*.zip
+examples/*/benchmark/results/
+examples/TEST_BISAGNO/
+examples/*/script/sgs_output_*

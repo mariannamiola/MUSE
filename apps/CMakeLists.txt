@@ -75,6 +75,9 @@ add_definitions(-DMUSE_USES_PROJ)
 find_package(PROJ CONFIG REQUIRED PATHS ${CMAKE_SOURCE_DIR}/../external/PROJ/installed/lib/cmake/proj NO_DEFAULT_PATH)
 if (PROJ_FOUND)
     MESSAGE(STATUS "PROJ found.")
+    # Use -I (not -isystem) for the external headers, so they win over other copies (e.g. /opt/homebrew/include)
+    set_target_properties(PROJ::proj PROPERTIES SYSTEM OFF)
+    include_directories(BEFORE "${CMAKE_SOURCE_DIR}/../external/PROJ/installed/include")
 endif()
 #set (PROJ_DIR ${CMAKE_SOURCE_DIR}/../external/PROJ)
 #set (PROJ_LIB ${CMAKE_SOURCE_DIR}/../external/PROJ/build)
@@ -99,6 +102,10 @@ if(GDAL_FOUND)
     message("Using GDAL version at path: ${GDAL_EXTERNAL_PREFIX}/lib/cmake/gdal")
     message("Using GDAL imported target: GDAL::GDAL")
     include_directories(BEFORE "${GDAL_EXTERNAL_PREFIX}/include")
+    # The imported target adds its include dir as -isystem: clang/gcc then drop the -I above and search it
+    # after every -I (e.g. /opt/homebrew/include), so headers of another GDAL (different ABI) were compiled
+    # against the external library. Keep it as a regular -I.
+    set_target_properties(GDAL::GDAL PROPERTIES SYSTEM OFF)
 endif()
 
  
@@ -315,6 +322,23 @@ else()
 endif()
 
 
+#####
+# Build information (git commit of MUSE and GeoStatsLib, build type, compiler), written by the executables in the
+# "environment" block of the project JSON file. Regenerated at every build.
+set(MUSE_GENERATED_DIR "${CMAKE_BINARY_DIR}/generated")
+file(MAKE_DIRECTORY "${MUSE_GENERATED_DIR}")
+include_directories(BEFORE "${MUSE_GENERATED_DIR}")
+add_custom_target(muse_build_info ALL
+    COMMAND ${CMAKE_COMMAND}
+            -DSRC_DIR=${CMAKE_SOURCE_DIR}/..
+            -DOUT=${MUSE_GENERATED_DIR}/muse_build_info.h
+            -DBUILD_TYPE=${CMAKE_BUILD_TYPE}
+            "-DCOMPILER=${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/muse_build_info.cmake
+    BYPRODUCTS ${MUSE_GENERATED_DIR}/muse_build_info.h
+    COMMENT "Updating MUSE build information"
+    VERBATIM)
+
 add_subdirectory(muse_project)
 add_subdirectory(muse_data)
 add_subdirectory(muse_geometry)
@@ -329,3 +353,10 @@ if(MUSE_BUILD_EXPORT)
 else()
     message(STATUS "muse_export: build DISABLED (MUSE_BUILD_EXPORT=OFF)")
 endif()
+
+# the executables that write the build information must be compiled after it is updated
+foreach(_t muse_project muse_data muse_geometry muse_manipulate muse_vario muse_compute muse_export muse_export_raster)
+    if(TARGET ${_t})
+        add_dependencies(${_t} muse_build_info)
+    endif()
+endforeach()

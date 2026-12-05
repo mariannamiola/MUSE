@@ -43,6 +43,9 @@ muse_compute [OPTIONS]
 - [`--input`](#input) — Set number of input samples
 - [`--simulated`](#simulated) — Set number of simulated points
 - [`--scaleradius`](#scaleradius) — Set scale factor of search radius
+- [`--neighfilter`](#neighfilter) — Set minimum distance between the neighbours used by SISIM (data closer than this to an already selected neighbour are discarded)
+- [`--seed`](#seed) — Set the base seed of the random numbers of the indicator simulation (--crit SISIM). The realization n uses the seed (seed + n), so that a run is identified by its seed; different seeds give independent sets of realizations (e.g. to estimate the variability of the results between runs). The seed is recorded in the JSON file of the simulation ("search" block).
+- [`--realizations`](#realizations) — Save the single realizations of the indicator simulation (SISIM), one file per realization
 - [`--octant`](#octant) — Set octant search in simulation algorithm
 - [`--csv`](#csv) — Set CSV format for output files
 - [`--out`](#out) — Set type of SGS output (due to dual version of SGS algorithm in geostatslib)
@@ -599,6 +602,54 @@ that single cell, "all" overlays the cpdf of every cell in one plot.
 **Dependencies:** When setting the scale factor for the search radius, consider the spatial density of the data and the variogram model, as well as the computational resources available. In general, a higher scale factor can lead to more accurate simulations by capturing more spatial variability, but it may also increase the computational time required to complete the simulations. It is often recommended to start with a moderate scale factor (e.g., 1.0) and adjust based on the observed results and computational performance.
 
 **Example:** `--scaleradius 1.5`
+
+---
+
+#### `--neighfilter` {#neighfilter}
+
+<div class="required"><strong>⚠ Required:</strong> false (this parameter is optional; it is used only with --crit SISIM)</div>
+
+**Type:** Value | `double`
+
+**Format:** `double value (distance, in the units of the coordinates)`
+
+**Description:** Set the minimum distance between the neighbours used by the indicator kriging of the indicator simulation (--crit SISIM). Among the conditioning data and the previously simulated nodes selected for a node, a neighbour closer than this distance to one already kept is discarded. The filter bounds the size of the kriging systems when the data are dense (e.g. samples every few centimetres along boreholes), but it also discards the information at scales smaller than the distance.
+
+**Default:** `1.0 (value used before the option was introduced)`
+
+**Dependencies:** The distance should be smaller than the thickness of the thinnest bodies to be simulated; with a small distance, reduce the number of input samples per octant ([--input](#input)) to keep the kriging systems small. With boreholes sampled every 3 cm and layers 0.3-1 m thick (examples 06_sec_2D_4000_tri_GT and 08_anti_2D_4000_tri_GT), [--neighfilter](#neighfilter) 0.15 [--input](#input) 4 gives realizations with longer and thicker bodies, closer to the reference, than the default.
+
+**Example:** `--crit SISIM --neighfilter 0.15 --input 4`
+
+---
+
+#### `--seed` {#seed}
+
+<div class="required"><strong>⚠ Required:</strong> false (this parameter is optional; it is used only with --crit SISIM)</div>
+
+**Type:** Value | `uint`
+
+**Format:** `unsigned integer`
+
+**Description:** Set the base seed of the random numbers of the indicator simulation (--crit SISIM). The realization n uses the seed (seed + n), so that a run is identified by its seed; different seeds give independent sets of realizations (e.g. to estimate the variability of the results between runs). The seed is recorded in the JSON file of the simulation ("search" block).
+
+**Default:** `12345`
+
+**Example:** `--crit SISIM --nsim 100 --seed 2026`
+
+---
+
+#### `--realizations` {#realizations}
+
+<div class="required"><strong>⚠ Required:</strong> false (this parameter is optional; it is used only with --crit SISIM)</div>
+
+**Type:** Switch
+
+**Description:** Save the single realizations of the indicator simulation (--crit SISIM): one file per realization, <compute folder>/<variable>_real_<n>.csv, with one class per mesh element in the order of the nodes (the same order of the <variable>_<class>_pdf.csv files). Without this option only the class probabilities and the most probable class are saved.
+
+**Dependencies:** The realizations are needed to validate the spatial structure of the simulation (proportions, size and connectivity of the bodies), which the class probabilities do not describe.
+
+**Example:** `--crit SISIM --nsim 100 --realizations`
 
 ---
 

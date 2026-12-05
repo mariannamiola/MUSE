@@ -40,12 +40,13 @@ muse_vario [OPTIONS]
 - [`--itype`](#itype) — Set type of model variogram for indicators. The category is specified by its value (it must be an integer).
 - [`--inugget`](#inugget) — Set nugget for indicators. The category is specified by its value (it must be an integer).
 - [`--imaxdist`](#imaxdist) — Set max distance for computing variogram for indicators (NOT ENABLE)
-- [`--mse`](#mse) — Set mse criterion for fitting variogram. (Active only for continuos variables).
+- [`--mse`](#mse) — Set the weights of the weighted least squares fitting of the model variogram (continuous and indicator variables)
 - [`--npoints`](#npoints) — Set number of experimental variogram points (bins)
 - [`--vclean`](#vclean) — Set number of variogram points pairs to compute variogram experimental points avoiding noisy variogram points
 - [`--rangestep`](#rangestep) — Set range step for computing variogram model
 - [`--nugstep`](#nugstep) — Set nugget step for computing variogram model
 - [`--maxdist`](#maxdist) — Set maximum points distance for computing experimental variogram
+- [`--maxrange`](#maxrange) — Set the upper bound of the range searched by the model fitting
 - [`--tolfac`](#tolfac) — Set tolerance factor for computing experimental variogram
 - [`--lgf`](#lgf) — Set lag growth factor (lgf) for computing variable lag spacing for experimental variogram
 - [`--weight`](#weight) — Set weight on nugget to compute directional variogram
@@ -479,7 +480,7 @@ A smaller vertical bandwidth can help to focus the analysis on more local spatia
 **Default:** `"AUTO"`
 
 **Dependencies:** When using [--vario](#vario) MODEL, this flag becomes important for fitting a theoretical variogram model to the experimental variogram. Available model types include:
-- AUTO: The model type is automatically selected based on the characteristics of the experimental variogram. The fitting process will evaluate different model types and select the one that best fits the experimental variogram based on the specified MSE criterion (with [--mse](#mse)).
+- AUTO: (continuous variables; for indicator variables see [--itype](#itype)) The spherical, Gaussian and exponential models are fitted (LINEAR is not considered) and the model with the lowest weighted error (weights set by [--mse](#mse)) is selected. A Gaussian model is not retained when its nugget exceeds 5% of the sill (WARNING "Nugget is major than 5% of total sill" is printed): the next best model is used. For directional variograms the check uses the nugget averaged on the directions (sill = 1 for normal score values). The check applies only to the automatic selection: with [--type](#type) GAUSSIAN the Gaussian model is always used.
 - SPHERICAL: Fits a spherical variogram model to the experimental variogram.
 - GAUSSIAN: Fits a Gaussian variogram model to the experimental variogram.
 - EXPONENTIAL: Fits an exponential variogram model to the experimental variogram.
@@ -524,6 +525,8 @@ A smaller vertical bandwidth can help to focus the analysis on more local spatia
 
 **Dependencies:** When using [--vario](#vario) MODEL for indicator variables, this flag becomes important for fitting a theoretical variogram model to the experimental variogram for each category of indicator variables.
 The category is specified by its value (it must be an integer), allowing for the fitting of different variogram models for different categories of indicator variables, which can be useful for capturing the spatial continuity of different classes or categories in the data.
+For the categories without [--itype](#itype) the model is selected automatically between the spherical and the exponential models (lowest weighted error, weights set by [--mse](#mse)). The Gaussian model is excluded from the automatic selection for indicators: an indicator variogram must satisfy the triangle inequality gamma(h1+h2) <= gamma(h1) + gamma(h2) (Matheron), hence it cannot be parabolic at the origin, and a Gaussian variogram is not a valid indicator variogram (Dubrule; Emery, 2010; Emery et al., 2026). The Gaussian model can be forced with [--itype](#itype) GAUSSIAN!cat (a WARNING is printed).
+The models of the categories are fitted independently (one indicator variogram per category): the set of models is not guaranteed to be jointly consistent, and in the indicator simulation of muse_compute (SISIM criterion) the probabilities estimated by the indicator kriging are corrected for the order relations (each probability is clipped to [0,1], then the probabilities of the categories are normalized to sum 1).
 
 **Example:** `--vario MODEL --itype SPHERICAL!1 --itype GAUSSIAN!2`
 
@@ -563,17 +566,20 @@ The category is specified by its value (it must be an integer), allowing for the
 
 **Format:** `selected string from allowed options` (`CRESSIE`, `CRESSIE_WEIGHTED`, `CRESSIE_WEIGHTED_MODIFIED`, `DEFAULT`)
 
-**Description:** Set criterion for fitting variogram models for mse computation (active only for continuous variables). This option allows you to specify the criterion to be used for fitting theoretical variogram models to the experimental variogram based on mean squared error (MSE) computation when using the --vario MODEL option for continuous variables. The choice of criterion can influence the selection of the best-fitting variogram model and can help to achieve a more accurate representation of spatial continuity in the data.
+**Description:** Set the weights of the weighted least squares fitting of the model variogram to the experimental variogram (--vario MODEL), for continuous and indicator variables.
 
-**Default:** `CRESSIE_WEIGHTED_MODIFIED.`
+**Default:** `CRESSIE_WEIGHTED_MODIFIED`
 
-**Dependencies:** When using [--vario](#vario) MODEL for continuous variables, this flag becomes important for fitting theoretical variogram models to the experimental variogram based on mean squared error (MSE) computation. Available criteria include:
-- CRESSIE: Uses the Cressie criterion for fitting variogram models, which is a commonly used approach that weights the squared differences between the experimental and model variogram values by the number of point pairs contributing to each variogram point, providing a more robust fitting that accounts for the variability in the number of point pairs across different lag distances.
-- CRESSIE_WEIGHTED: Uses a weighted version of the Cressie criterion for fitting variogram models, which further emphasizes the influence of variogram points with a higher number of point pairs, providing an even more robust fitting that can help to mitigate the influence of noisy variogram points that are computed with a low number of point pairs.
-- CRESSIE_WEIGHTED_MODIFIED: Uses a modified weighted version of the Cressie criterion for fitting variogram models, which incorporates additional adjustments to the weighting scheme to further enhance the robustness of the fitting process, particularly in cases where the experimental variogram may have a high level of noise or variability in the number of point pairs across different lag distances.
-- DEFAULT: Uses a default criterion for fitting variogram models based on MSE computation, which may be predefined in the software and can provide a standard approach to variogram model fitting without requiring the user to specify a particular criterion, allowing for a more streamlined analysis when the specific choice of criterion is not a primary concern for the user.
+**Dependencies:** Used with [--vario](#vario) MODEL. The range and the nugget (and the model type, with [--type](#type) AUTO or for the categories without [--itype](#itype)) are searched on a grid of values ([--rangestep](#rangestep), [--nugstep](#nugstep)) and the solution with the minimum weighted sum of squared errors is selected:
+SSE = sum_i w_i (gamma_model(h_i) - gamma_exp(h_i))^2
+on the lags with h_i > 0 and gamma_exp(h_i) not larger than the sill (1 for the normal score values of continuous variables, the variance of the indicator for indicator variables); N(h_i) is the number of pairs of the lag h_i. Available weights:
+- CRESSIE_WEIGHTED_MODIFIED (default): w_i = N(h_i) / h_i. Heuristic weights (not depending on gamma): larger weight on the lags with many pairs and on the short lags.
+- CRESSIE: w_i = N(h_i) / gamma_model(h_i)^2, the criterion of Cressie (1985): the weights use the variogram of the candidate model (type, range, nugget) evaluated in the search, since Var[gamma_exp(h)] is approximately 2 gamma(h)^2 / N(h). Larger weight on the lags with many pairs and low model values (short lags). The experimental variogram is not used in the weights, which would give the largest weight to the lags with a low experimental value by chance.
+- CRESSIE_WEIGHTED: w_i = N(h_i) / h_i^2. Heuristic weights as the default, with a stronger weight on the short lags.
+- DEFAULT: same as CRESSIE_WEIGHTED_MODIFIED.
+The criterion used is printed ("MSE criterion for fitting is set on: ..."). See [--type](#type) AUTO (continuous variables) and [--itype](#itype) (indicator variables) for the candidate models of the automatic selection.
 
-**Example:** `--vario MODEL --mse CRESSIE_WEIGHTED`
+**Example:** `--vario MODEL --mse CRESSIE`
 
 ---
 
@@ -643,11 +649,29 @@ Adjusting this parameter can help to achieve a more robust variogram estimation 
 
 **Format:** `double value`
 
-**Description:** Set maximum points distance to flexibly manage the variogram coverage (dc). When compute experimental variogram, a maximum value of coverage is set to half of maximum distance between pairs of sampled points, as the reference distance at which the variogram can be considered meaningful (dc=dmax/2). This option allows you to specify a maximum distance for computing the experimental variogram, which can help to manage the variogram coverage and ensure that the variogram is computed over a meaningful spatial range, especially when there are pairs of points that are very far apart and may not contribute meaningful information to the variogram estimation.
+**Description:** Set the variogram coverage (dc), i.e. the largest lag distance of the experimental variogram. By default the coverage is half of the maximum distance between pairs of sampled points, as the reference distance at which the variogram can be considered meaningful (dc=dmax/2); the value of this option replaces dc directly (it is not halved). This option allows you to specify a maximum distance for computing the experimental variogram, which can help to manage the variogram coverage and ensure that the variogram is computed over a meaningful spatial range, especially when there are pairs of points that are very far apart and may not contribute meaningful information to the variogram estimation.
 
 **Default:** `-DBL_MAX`
 
 **Example:** `--maxdist 10`
+
+**See also:** [--maxrange](#maxrange): the coverage is also the default upper bound of the fitted range.
+
+---
+
+#### `--maxrange` {#maxrange}
+
+**Type:** Value | `double`
+
+**Format:** `double value (length, same unit as the coordinates)`
+
+**Description:** Set the upper bound of the range searched by the variogram model fitting. The experimental lags stop at the coverage dc (see [--maxdist](#maxdist)), but the range of the model can be longer than the last lag: this happens when the experimental variogram does not reach the sill within the lags, e.g. along the layers of a stratified variable. By default the bound is the last lag, and a WARNING is printed when the fitted range reaches the bound: the range is then a lower bound, not an estimate. The search step is not changed by this option (last lag / [--rangestep](#rangestep)), so without the option the results are unchanged.
+
+**Default:** `last lag of the experimental variogram`
+
+**Dependencies:** Used with [--vario](#vario) MODEL.
+
+**Example:** `--vario MODEL --maxrange 120`
 
 ---
 
